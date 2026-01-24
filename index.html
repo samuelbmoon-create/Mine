@@ -1,0 +1,4711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spend Review Tool</title>
+  <script id="EMBEDDED_STATE" type="application/json">{}</script>
+  <script id="EMBEDDED_MASTER_SETTINGS" type="application/json">{}</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ===== MODERN COLOR PALETTE ===== */
+    :root {
+      /* Primary Colors - Modern Indigo/Violet */
+      --primary: #6366F1;
+      --primary-dark: #4F46E5;
+      --primary-light: #818CF8;
+      --primary-glow: rgba(99, 102, 241, 0.25);
+      
+      /* Accent Colors */
+      --accent-teal: #14B8A6;
+      --accent-cyan: #06B6D4;
+      --accent-emerald: #10B981;
+      --accent-amber: #F59E0B;
+      --accent-rose: #F43F5E;
+      
+      /* Light Theme (Default - Clean Modern) */
+      --bg: #F8FAFC;
+      --bg-gradient: linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F8FAFC 100%);
+      --surface: #FFFFFF;
+      --surface-hover: #F1F5F9;
+      --card: #FFFFFF;
+      --card-border: #E2E8F0;
+      --card-glow: rgba(99, 102, 241, 0.08);
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --text-dim: #94A3B8;
+      --border: #E2E8F0;
+      --accent: #6366F1;
+      --accent-light: #818CF8;
+      --accent-glow: rgba(99, 102, 241, 0.15);
+      --success: #10B981;
+      --success-light: #34D399;
+      --success-glow: rgba(16, 185, 129, 0.15);
+      --warning: #F59E0B;
+      --warning-light: #FBBF24;
+      --danger: #EF4444;
+      --danger-light: #F87171;
+      --info: #06B6D4;
+      --chip-bg: #F1F5F9;
+      --chip-active: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+      --chip-active-alt: linear-gradient(135deg, #14B8A6 0%, #06B6D4 100%);
+      --table-row-hover: rgba(99, 102, 241, 0.06);
+      --table-row-even: #FAFBFC;
+      --scrollbar-track: #F1F5F9;
+      --scrollbar-thumb: #CBD5E1;
+      --flag: #F59E0B;
+      --flag-glow: rgba(245, 158, 11, 0.3);
+      --header-bg: linear-gradient(135deg, #6366F1 0%, #8B5CF6 50%, #A78BFA 100%);
+      --header-collapsed-bg: linear-gradient(90deg, #6366F1 0%, #8B5CF6 100%);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0F172A;
+      --bg-gradient: linear-gradient(135deg, #0F172A 0%, #1E1B4B 50%, #0F172A 100%);
+      --surface: #1E293B;
+      --surface-hover: #334155;
+      --card: #1E293B;
+      --card-border: #334155;
+      --card-glow: rgba(99, 102, 241, 0.15);
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --border: #334155;
+      --chip-bg: #334155;
+      --table-row-hover: rgba(99, 102, 241, 0.12);
+      --table-row-even: rgba(255,255,255,0.02);
+      --scrollbar-track: #1E293B;
+      --scrollbar-thumb: #475569;
+    }
+    
+    /* Dark theme overrides */
+    [data-theme="dark"] th {
+      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      color: #94A3B8;
+      border-bottom-color: #6366F1;
+    }
+    [data-theme="dark"] th:hover {
+      background: #334155;
+      color: #F8FAFC;
+    }
+    [data-theme="dark"] .collapsible-header {
+      background: linear-gradient(180deg, #1E293B 0%, #334155 100%);
+    }
+    [data-theme="dark"] .collapsible-header:hover {
+      background: linear-gradient(180deg, #334155 0%, #475569 100%);
+    }
+    [data-theme="dark"] .header:not(.collapsed) {
+      background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #8B5CF6 100%);
+    }
+    [data-theme="dark"] .header.collapsed {
+      background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--scrollbar-track); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    .container { max-width: 1700px; margin: 0 auto; padding: 24px; }
+
+    /* Header - Modern Gradient with Collapse */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: -24px -24px 24px -24px;
+      padding: 20px 24px;
+      background: var(--header-bg);
+      border-bottom: none;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 4px 30px rgba(99, 102, 241, 0.2);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    
+    .header.collapsed {
+      padding: 10px 24px;
+      background: var(--header-collapsed-bg);
+      box-shadow: 0 2px 20px rgba(99, 102, 241, 0.15);
+    }
+    
+    .header.collapsed .logo-text span,
+    .header.collapsed .header-actions .autosave-indicator {
+      display: none;
+    }
+    
+    .header.collapsed .logo-text h1 {
+      font-size: 16px;
+    }
+    
+    .header.collapsed .logo-icon {
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+    }
+    
+    .header.collapsed .btn {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+    
+    .header.collapsed .btn-icon {
+      width: 28px;
+      height: 28px;
+    }
+    
+    .header-collapse-btn {
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .header-collapse-btn:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+      transform: translateX(-50%) scale(1.1);
+    }
+    
+    .header.collapsed .header-collapse-btn {
+      transform: translateX(-50%) rotate(180deg);
+    }
+    
+    .header.collapsed .header-collapse-btn:hover {
+      transform: translateX(-50%) rotate(180deg) scale(1.1);
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.3);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    .logo-text h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      transition: font-size 0.3s ease;
+    }
+
+    .logo-text span { 
+      font-size: 12px; 
+      color: rgba(255,255,255,0.8); 
+      transition: opacity 0.3s ease;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Header buttons - glassmorphism style */
+    .header-actions .btn {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px);
+      border-color: rgba(255,255,255,0.3);
+      color: #ffffff;
+    }
+    .header-actions .btn:hover {
+      background: rgba(255,255,255,0.25);
+      border-color: rgba(255,255,255,0.5);
+    }
+    .header-actions .btn-primary {
+      background: rgba(255,255,255,0.95);
+      border-color: transparent;
+      color: #6366F1;
+    }
+    .header-actions .btn-primary:hover {
+      background: #ffffff;
+      box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+    }
+    .header-actions .btn-success {
+      background: #10B981;
+      border-color: #10B981;
+      color: #ffffff;
+    }
+    .header-actions .btn-success:hover {
+      background: #059669;
+      border-color: #059669;
+    }
+    .header-actions .autosave-indicator {
+      color: rgba(255,255,255,0.9);
+    }
+    .header-actions .autosave-dot {
+      background: #10B981;
+    }
+
+    /* View Toggle Dropdown */
+    .view-toggle-wrapper { position: relative; }
+    .view-toggle-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-width: 200px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: none;
+    }
+    .view-toggle-dropdown.show { display: block; }
+    .view-toggle-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .view-toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s ease;
+    }
+    .view-toggle-item:hover { background: var(--surface-hover); }
+    .view-toggle-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .view-toggle-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .view-toggle-actions .btn { flex: 1; font-size: 11px; padding: 6px 8px; }
+
+    /* Section hiding and auto-resize */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 200px);
+    }
+    .main-content > [data-section] {
+      transition: all 0.3s ease;
+    }
+    .main-content > [data-section].section-hidden {
+      display: none !important;
+    }
+    .main-content > .table-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .main-content > .table-section .table-wrapper {
+      flex: 1;
+      min-height: 300px;
+    }
+    
+    /* When only table is visible, expand it */
+    .main-content.table-focused .table-section {
+      flex: 1;
+    }
+    .main-content.table-focused .table-section .table-wrapper {
+      max-height: none;
+    }
+
+    /* Collapsible Sections */
+    .collapsible-section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .collapsible-section.expandable {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 200px;
+    }
+    .collapsible-header {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--chip-bg) 100%);
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--border);
+      transition: all 0.2s ease;
+      gap: 10px;
+    }
+    .collapsible-header:hover {
+      background: linear-gradient(180deg, var(--surface-hover) 0%, var(--chip-bg) 100%);
+    }
+    .collapse-icon {
+      font-size: 10px;
+      color: #6366F1;
+      transition: transform 0.2s ease;
+      width: 16px;
+      text-align: center;
+    }
+    .collapsible-section.collapsed .collapse-icon {
+      transform: rotate(-90deg);
+    }
+    .collapsible-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: #6366F1;
+    }
+    .collapse-hint {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-dim);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .collapsible-header:hover .collapse-hint {
+      opacity: 1;
+    }
+    .collapsible-section.collapsed .collapse-hint {
+      opacity: 0 !important;
+    }
+    .progress-stats-inline {
+      font-size: 12px;
+      color: #14B8A6;
+      font-weight: 600;
+    }
+    .table-header-actions {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+      margin-right: 12px;
+    }
+    .table-header-actions .btn {
+      font-size: 11px;
+      padding: 4px 10px;
+    }
+    .collapsible-content {
+      transition: max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease;
+      overflow: hidden;
+    }
+    .collapsible-section.collapsed .collapsible-content {
+      max-height: 0 !important;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+    .collapsible-section.collapsed {
+      margin-bottom: 8px;
+    }
+    .collapsible-section.collapsed .collapsible-header {
+      border-bottom-color: transparent;
+    }
+    
+    /* Inner section adjustments */
+    .collapsible-content .insights-panel {
+      border: none;
+      border-radius: 0;
+      margin: 0;
+      padding: 12px 16px;
+    }
+    .collapsible-content .insights-panel .insights-header {
+      display: none;
+    }
+    .collapsible-content .progress-section {
+      padding: 0 16px 12px;
+      border: none;
+      margin: 0;
+    }
+    .collapsible-content .progress-section .progress-header {
+      display: none;
+    }
+    .collapsible-content .stats-bar {
+      display: grid;
+      padding: 12px 16px;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+    }
+    .collapsible-content .quick-filters {
+      display: flex;
+      padding: 12px 16px 8px;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+    }
+    .collapsible-content .toolbar {
+      display: flex;
+      padding: 0 16px 12px;
+      margin: 0;
+    }
+    .collapsible-content .cards-section {
+      padding: 12px 16px;
+      margin: 0;
+    }
+    .collapsible-content .cards-section .section-header {
+      display: none;
+    }
+    .collapsible-content .table-section {
+      padding: 0;
+      margin: 0;
+    }
+    .collapsible-content .table-section .table-header {
+      display: none;
+    }
+    
+    /* Expandable table takes remaining space */
+    .collapsible-section.expandable .collapsible-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .collapsible-section.expandable .table-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .collapsible-section.expandable .table-container {
+      flex: 1;
+      max-height: none;
+    }
+    
+    /* When sections are collapsed, table expands */
+    .main-content.has-collapsed .collapsible-section.expandable:not(.collapsed) .table-container {
+      max-height: calc(100vh - 350px);
+    }
+
+    /* Auto-save indicator */
+    .autosave-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      background: var(--chip-bg);
+      border-radius: 20px;
+    }
+    .autosave-indicator.saving { color: var(--warning); }
+    .autosave-indicator.saved { color: var(--success); }
+    .autosave-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    .autosave-indicator.saving .autosave-dot { background: var(--warning); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366F1 0%, #818CF8 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(12, 136, 202, 0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(12, 136, 202, 0.4); }
+
+    .btn-success {
+      background: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(92, 135, 26, 0.3);
+    }
+    .btn-success:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(92, 135, 26, 0.4); }
+
+    .btn-ghost {
+      background: var(--chip-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface-hover); border-color: #6366F1; color: #6366F1; }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #F68C1B 0%, #FFC605 100%);
+      color: #1a2b3c;
+    }
+
+    .btn-icon { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 6px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; }
+
+    /* Upload Zone */
+    .upload-zone {
+      position: relative;
+      border: 2px dashed #6366F1;
+      border-radius: 12px;
+      padding: 50px 30px;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(99,102,241,0.03) 0%, rgba(49,147,204,0.03) 100%);
+      transition: all 0.3s ease;
+      margin-bottom: 24px;
+    }
+    .upload-zone.drag-over { border-color: #14B8A6; background: linear-gradient(135deg, rgba(0,160,210,0.08) 0%, rgba(0,136,181,0.08) 100%); }
+    .upload-zone.has-file { padding: 20px 30px; }
+    .upload-icon { font-size: 48px; margin-bottom: 12px; display: block; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .upload-zone h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: #6366F1; }
+    .upload-zone p { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
+    .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .file-info { display: flex; align-items: center; justify-content: center; gap: 16px; position: relative; z-index: 1; }
+    .file-badge { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surface); border-radius: 8px; border: 1px solid var(--border); }
+    .file-badge .icon { font-size: 20px; }
+    .file-badge .name { font-weight: 600; font-size: 14px; color: #6366F1; }
+    .file-badge .size { color: var(--text-muted); font-size: 12px; }
+
+    /* Insights Panel */
+    .insights-panel {
+      background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(49,147,204,0.08) 100%);
+      border: 1px solid #6366F1;
+      border-left: 4px solid #6366F1;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .insights-panel.show { display: block; }
+    .insights-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 600; font-size: 14px; color: #6366F1; }
+    .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .insight-item { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 8px 12px; background: var(--surface); border-radius: 8px; }
+    .insight-item.warning { border-left: 3px solid var(--warning); }
+    .insight-item.danger { border-left: 3px solid var(--danger); }
+    .insight-item.success { border-left: 3px solid var(--success); }
+    .insight-item.info { border-left: 3px solid var(--info); }
+
+    /* Progress Bar */
+    .progress-section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .progress-section.show { display: block; }
+    .progress-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .progress-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; color: #6366F1; }
+    .progress-stats { font-size: 12px; color: var(--text-muted); }
+    .progress-bar { height: 8px; background: #e8ecf1; border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #14B8A6 0%, #0D9488 100%); border-radius: 4px; transition: width 0.3s ease; }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--stat-color, #6366F1); }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+    .stat-card .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; }
+    .stat-card .value { font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--text); }
+    .stat-card .change { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 6px; border-radius: 4px; margin-top: 6px; }
+    .stat-card .change.positive { background: rgba(0,160,210,0.15); color: #14B8A6; }
+    .stat-card .change.negative { background: rgba(220,53,69,0.15); color: #dc3545; }
+
+    /* Quick Filters */
+    .quick-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .quick-filter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quick-filter:hover { border-color: #6366F1; color: #6366F1; }
+    .quick-filter.active { background: linear-gradient(135deg, #6366F1 0%, #818CF8 100%); border-color: transparent; color: white; }
+    .quick-filter .count { background: rgba(255,255,255,0.25); padding: 2px 6px; border-radius: 10px; font-size: 10px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-box { position: relative; flex: 1; min-width: 200px; max-width: 350px; }
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+    .search-box input:focus { outline: none; border-color: #6366F1; box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+    .search-box::before { content: '🔍'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 2; }
+    .chip {
+      padding: 6px 12px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .chip:hover { background: var(--surface-hover); border-color: #6366F1; color: #6366F1; }
+    .chip.active { background: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%); border-color: transparent; color: white; }
+    .chip .count { background: rgba(255,255,255,0.25); padding: 1px 5px; border-radius: 8px; font-size: 10px; margin-left: 4px; }
+
+    /* Cards */
+    .cards-section { margin-bottom: 24px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .section-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #6366F1; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .chart-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.12); }
+    .chart-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+    .chart-card h3 { font-size: 13px; font-weight: 600; cursor: pointer; padding: 3px 0; border-radius: 4px; transition: background 0.15s ease; flex: 1; color: #6366F1; }
+    .chart-card h3:hover { background: var(--chip-bg); }
+    .chart-card h3 .edit-hint { font-size: 10px; color: var(--text-dim); margin-left: 4px; opacity: 0; transition: opacity 0.15s ease; }
+    .chart-card h3:hover .edit-hint { opacity: 1; }
+    .chart-card .kpis { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; }
+    .chart-card .chart-container { position: relative; height: 140px; }
+    .chart-card .variance-badge { position: absolute; top: 0; right: 0; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace; z-index: 10; }
+    .variance-badge.positive { background: rgba(0,160,210,0.2); color: #14B8A6; }
+    .variance-badge.negative { background: rgba(220,53,69,0.2); color: #dc3545; }
+
+    /* Table Section */
+    .table-section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .table-header h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #6366F1; }
+    .table-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Bulk Actions Bar */
+    .bulk-actions {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(49,147,204,0.12) 100%);
+      border-bottom: 1px solid #6366F1;
+    }
+    .bulk-actions.show { display: flex; }
+    .bulk-actions .selected-count { font-weight: 600; font-size: 13px; color: #6366F1; }
+
+    .column-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 20px;
+      background: var(--chip-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .column-toggle {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .column-toggle:hover { background: var(--surface-hover); }
+    .column-toggle.active { background: rgba(99,102,241,0.15); border-color: #6366F1; color: #6366F1; }
+    .column-toggle input { display: none; }
+
+    .table-container { overflow-x: auto; max-height: 550px; overflow-y: auto; transition: max-height 0.3s ease; }
+    .table-focused .table-container { max-height: calc(100vh - 280px); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead { position: sticky; top: 0; z-index: 10; }
+    th {
+      background: linear-gradient(180deg, #f8fafc 0%, #e8ecf1 100%);
+      padding: 12px 14px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #5a6b7c;
+      border-bottom: 2px solid #6366F1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    th:hover { color: #6366F1; background: #e8ecf1; }
+    th.sorted { color: #6366F1; }
+    th .sort-icon { margin-left: 4px; opacity: 0.5; }
+    th.sorted .sort-icon { opacity: 1; }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; transition: background 0.15s ease; }
+    tr:nth-child(even) td { background: var(--table-row-even); }
+    tr:hover td { background: var(--table-row-hover); }
+    tr.excluded td { opacity: 0.4; }
+    tr.flagged td:first-child { box-shadow: inset 4px 0 0 #F68C1B; }
+    tr.selected td { background: rgba(99,102,241,0.12) !important; }
+    tr.has-note td:nth-child(2)::after { content: '📝'; margin-left: 4px; font-size: 10px; }
+
+    /* Row status indicators */
+    tr.over-budget td { background: rgba(220,53,69,0.06); }
+    tr.over-budget td:nth-child(1) { box-shadow: inset 4px 0 0 #dc3545; }
+
+    .money { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+    .money.positive { color: #14B8A6; }
+    .money.negative { color: #dc3545; }
+
+    .cell-actions { display: flex; gap: 4px; align-items: center; }
+    .btn-tiny { padding: 5px 8px; font-size: 10px; border-radius: 5px; font-weight: 600; }
+    .btn-hide { background: rgba(220,53,69,0.12); color: #dc3545; border: none; cursor: pointer; }
+    .btn-hide:hover { background: rgba(220,53,69,0.2); }
+    .btn-show { background: rgba(0,160,210,0.12); color: #14B8A6; border: none; cursor: pointer; }
+    .btn-show:hover { background: rgba(0,160,210,0.2); }
+    .btn-flag { background: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 4px 6px; }
+    .btn-flag:hover { border-color: #F68C1B; color: #F68C1B; }
+    .btn-flag.flagged { background: #F68C1B; color: white; border-color: #F68C1B; }
+
+    .btn-ac { background: transparent; border: 1px solid var(--border); cursor: pointer; font-size: 12px; padding: 4px 6px; }
+    .btn-ac:hover { border-color: #6366F1; }
+    .btn-ac.is-ac { border-color: #6366F1; color: #6366F1; }
+    .btn-ac.is-non-ac { opacity: 0.6; }
+    
+    tr.non-ac td { background: rgba(100, 116, 139, 0.05); }
+
+    .row-checkbox { width: 16px; height: 16px; cursor: pointer; accent-color: #6366F1; }
+
+    .forecast-input-group { display: flex; gap: 4px; align-items: center; }
+    .forecast-input {
+      width: 80px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      transition: all 0.15s ease;
+    }
+    .forecast-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+    .btn-set { padding: 6px 8px; background: var(--chip-active); border: none; border-radius: 6px; color: white; font-size: 10px; font-weight: 600; cursor: pointer; }
+    .btn-set:hover { opacity: 0.9; }
+
+    /* Quick action buttons in cells */
+    .quick-set-btns { display: flex; gap: 2px; margin-left: 4px; }
+    .quick-set-btn {
+      padding: 3px 5px;
+      font-size: 9px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .quick-set-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+    /* Notes tooltip */
+    .note-indicator { position: relative; cursor: pointer; }
+    .note-tooltip {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      max-width: 250px;
+      white-space: normal;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      z-index: 100;
+      display: none;
+    }
+    .note-indicator:hover .note-tooltip { display: block; }
+
+    /* Empty State */
+    .empty-state { text-align: center; padding: 60px 30px; }
+    .empty-state .icon { font-size: 50px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+    .empty-state p { color: var(--text-muted); font-size: 13px; }
+
+    /* Loading & Toast */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,15,26,0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .loading-overlay.show { opacity: 1; pointer-events: all; }
+    .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { margin-top: 16px; font-weight: 600; color: var(--text-muted); font-size: 14px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1001;
+      font-size: 13px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.info { border-left: 3px solid var(--info); }
+
+    /* Undo toast */
+    .undo-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: 10px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1002;
+      font-size: 13px;
+    }
+    .undo-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .undo-toast .btn { padding: 6px 12px; }
+
+    .confetti { position: fixed; width: 10px; height: 10px; pointer-events: none; z-index: 1002; animation: confetti-fall 3s linear forwards; }
+    @keyframes confetti-fall { 0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 90%;
+      max-width: 420px;
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+    .modal-overlay.show .modal { transform: scale(1); }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: #6366F1; }
+    .modal label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .modal input[type="text"], .modal textarea {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .modal textarea { min-height: 80px; resize: vertical; }
+    .modal input:focus, .modal textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .col-select {
+      width: 100%;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .col-select:focus { outline: none; border-color: var(--accent); }
+    .col-select option { background: var(--surface); color: var(--text); }
+
+    /* Master Settings Styles */
+    .settings-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0;
+    }
+    .settings-tab {
+      padding: 10px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .settings-tab:hover { color: var(--text); }
+    .settings-tab.active {
+      color: #6366F1;
+      border-bottom-color: #6366F1;
+    }
+    .settings-panel {
+      display: none;
+    }
+    .settings-panel.active {
+      display: block;
+    }
+    .settings-section {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    .settings-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #6366F1;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      gap: 16px;
+    }
+    .settings-label {
+      flex: 1;
+    }
+    .settings-label span {
+      font-size: 13px;
+      font-weight: 500;
+      display: block;
+    }
+    .settings-label small {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+    .settings-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .settings-input-group input[type="number"] {
+      width: 70px;
+      padding: 6px 10px;
+      margin-bottom: 0;
+    }
+    
+    /* Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--border);
+      border-radius: 24px;
+      transition: 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: #6366F1;
+    }
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+    
+    /* Column Pattern Grid */
+    .column-pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .column-pattern-item label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+    .column-pattern-item input {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .column-pattern-item input:focus {
+      outline: none;
+      border-color: #6366F1;
+    }
+    
+    /* Column Config Grid (Display Names) */
+    .column-config-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .column-config-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .column-config-item label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+    }
+    .column-config-item input {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .column-config-item input:focus {
+      outline: none;
+      border-color: #6366F1;
+    }
+    
+    /* Settings Checkbox Grid */
+    .settings-checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .settings-checkbox-grid label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .settings-checkbox-grid input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #6366F1;
+    }
+
+    /* Threshold settings */
+    .threshold-setting {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .threshold-setting label { margin-bottom: 0; flex: 1; }
+    .threshold-setting input[type="number"] {
+      width: 80px;
+      padding: 6px 10px;
+      margin-bottom: 0;
+    }
+
+    /* Shortcuts */
+    .shortcuts-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      display: flex;
+      gap: 10px;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .shortcut { display: flex; align-items: center; gap: 4px; }
+    kbd { padding: 2px 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 9px; }
+
+    @media (max-width: 768px) {
+      .container { padding: 16px; }
+      .header { flex-direction: column; }
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .search-box { max-width: none; }
+      .shortcuts-hint { display: none; }
+      .quick-filters { overflow-x: auto; flex-wrap: nowrap; }
+      .column-pattern-grid { grid-template-columns: 1fr; }
+      .column-config-grid { grid-template-columns: repeat(2, 1fr); }
+      .settings-checkbox-grid { grid-template-columns: 1fr; }
+    }
+    
+    @media (max-width: 480px) {
+      .column-config-grid { grid-template-columns: 1fr; }
+    }
+
+    .fade-in { animation: fadeIn 0.4s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Processing your data...</div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span class="toast-icon">✓</span>
+    <span class="toast-message">Success!</span>
+  </div>
+
+  <div class="undo-toast" id="undoToast">
+    <span class="undo-message">Action completed</span>
+    <button class="btn btn-ghost btn-sm" id="undoBtn">↩ Undo</button>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h3>✏️ Edit Project Title</h3>
+      <label>Original Name</label>
+      <div style="padding: 8px; background: var(--surface); border-radius: 6px; margin-bottom: 12px; font-size: 12px; color: var(--text-muted);" id="originalName">—</div>
+      <label for="newTitle">Custom Display Name</label>
+      <input type="text" id="newTitleInput" placeholder="Enter custom name...">
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelEdit">Cancel</button>
+        <button class="btn btn-ghost" id="resetTitle" style="color: var(--warning);">Reset</button>
+        <button class="btn btn-primary" id="saveTitle">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Note Modal -->
+  <div class="modal-overlay" id="noteModal">
+    <div class="modal">
+      <h3>📝 Add Note</h3>
+      <label>Note for this line item</label>
+      <textarea id="noteInput" placeholder="Enter your note..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelNote">Cancel</button>
+        <button class="btn btn-ghost" id="clearNote" style="color: var(--danger);">Clear Note</button>
+        <button class="btn btn-primary" id="saveNote">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Master Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="margin-bottom: 0;">⚙️ Master Settings</h3>
+        <button class="btn btn-ghost btn-sm" id="restoreDefaultsTopBtn" style="color: var(--danger); font-size: 11px;">
+          🔄 Restore All Defaults
+        </button>
+      </div>
+      
+      <!-- Settings Tabs -->
+      <div class="settings-tabs">
+        <button class="settings-tab active" data-tab="general">General</button>
+        <button class="settings-tab" data-tab="columns">Columns</button>
+        <button class="settings-tab" data-tab="display">Display</button>
+        <button class="settings-tab" data-tab="export">Export</button>
+      </div>
+      
+      <!-- General Settings Tab -->
+      <div class="settings-panel active" id="settingsGeneral">
+        <div class="settings-section">
+          <div class="settings-section-title">📊 Variance Settings</div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Alert Threshold</span>
+              <small>Flag items over/under budget by this percentage</small>
+            </div>
+            <div class="settings-input-group">
+              <input type="number" id="thresholdInput" value="10" min="0" max="100" step="1">
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">💾 Data Management</div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Auto-Save</span>
+              <small>Automatically save changes to browser storage</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="autoSaveToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Remember View Preferences</span>
+              <small>Save collapsed/expanded section states</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="rememberViewToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Column Names Tab -->
+      <div class="settings-panel" id="settingsColumns">
+        <div class="settings-section">
+          <div class="settings-section-title">🏷️ Column Display Names</div>
+          <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">
+            Customize how column headers appear in the table.
+          </p>
+          
+          <div class="column-config-grid">
+            <div class="column-config-item">
+              <label>Project Name</label>
+              <input type="text" id="displayProject" value="Project" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>PO Number</label>
+              <input type="text" id="displayPO" value="PO #" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Vendor</label>
+              <input type="text" id="displayVendor" value="Vendor" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>WBS / Category</label>
+              <input type="text" id="displayWBS" value="WBS" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>PR Name</label>
+              <input type="text" id="displayPR" value="PR Name" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Line Item</label>
+              <input type="text" id="displayLineItem" value="Line Item" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Actual Spend</label>
+              <input type="text" id="displayActual" value="Actual" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Forecast (Prev)</label>
+              <input type="text" id="displayForecast" value="Forecast (Prev)" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Forecast (Next)</label>
+              <input type="text" id="displayForecastNext" value="Forecast (Next)" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Variance</label>
+              <input type="text" id="displayVariance" value="Variance" placeholder="Display name">
+            </div>
+            <div class="column-config-item">
+              <label>Var %</label>
+              <input type="text" id="displayVarPct" value="Var %" placeholder="Display name">
+            </div>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">🔍 Auto-Detection Patterns</div>
+          <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">
+            Patterns to auto-detect columns from Excel. Comma-separated, case-insensitive.
+          </p>
+          
+          <div class="column-pattern-grid">
+            <div class="column-pattern-item">
+              <label>Project Name</label>
+              <input type="text" id="patternProject" value="subproject,project name,project,sub-project" placeholder="e.g., project,subproject">
+            </div>
+            <div class="column-pattern-item">
+              <label>PO Number</label>
+              <input type="text" id="patternPO" value="po#,po number,po,purchase order" placeholder="e.g., po#,po number">
+            </div>
+            <div class="column-pattern-item">
+              <label>Vendor</label>
+              <input type="text" id="patternVendor" value="vendor,supplier,vendor name" placeholder="e.g., vendor,supplier">
+            </div>
+            <div class="column-pattern-item">
+              <label>WBS / Category</label>
+              <input type="text" id="patternWBS" value="wbs,category,wbs category,cost category" placeholder="e.g., wbs,category">
+            </div>
+            <div class="column-pattern-item">
+              <label>PR Name</label>
+              <input type="text" id="patternPR" value="pr name,pr,purchase request,pr description" placeholder="e.g., pr name,pr">
+            </div>
+            <div class="column-pattern-item">
+              <label>Line Item</label>
+              <input type="text" id="patternLineItem" value="line item,item,line,description,line item description" placeholder="e.g., line item,item">
+            </div>
+            <div class="column-pattern-item">
+              <label>Actual Spend</label>
+              <input type="text" id="patternActual" value="actual,actual spend,actuals,spent,actual cost" placeholder="e.g., actual,actual spend">
+            </div>
+            <div class="column-pattern-item">
+              <label>Forecast (Prev)</label>
+              <input type="text" id="patternForecast" value="forecast,forecasted,forecast prev,projected,budget" placeholder="e.g., forecast,budget">
+            </div>
+            <div class="column-pattern-item">
+              <label>Variance</label>
+              <input type="text" id="patternVariance" value="variance,var,difference,delta" placeholder="e.g., variance,var">
+            </div>
+          </div>
+          
+          <div style="margin-top: 12px;">
+            <label style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Header Row Patterns</label>
+            <input type="text" id="patternHeaders" value="subproject,project,vendor,po#,actual,forecast" style="width: 100%; margin-top: 6px;" placeholder="Patterns to identify header rows">
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">📊 Chart Grouping Configuration</div>
+          <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">
+            Configure how data is grouped in project breakdown charts.
+          </p>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Group Charts By</span>
+              <small>Primary field for chart grouping</small>
+            </div>
+            <select id="chartGroupByField" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); width: 180px;">
+              <option value="subproject">Project Name</option>
+              <option value="vendor">Vendor</option>
+              <option value="wbs">WBS / Category</option>
+              <option value="po">PO Number</option>
+            </select>
+          </div>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Chart Value Field</span>
+              <small>Value to display in charts</small>
+            </div>
+            <select id="chartValueField" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); width: 180px;">
+              <option value="actual">Actual Spend</option>
+              <option value="forecast">Forecast (Prev)</option>
+              <option value="forecastNext">Forecast (Next)</option>
+              <option value="variance">Variance</option>
+            </select>
+          </div>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Show Variance in Charts</span>
+              <small>Display variance bar alongside main value</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chartShowVariance" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">🏷️ AC / Non-AC Configuration</div>
+          <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">
+            Configure how AC (Allowance for Change) items are identified and labeled.
+          </p>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>AC Label</span>
+              <small>Label for AC items</small>
+            </div>
+            <input type="text" id="acLabel" value="AC" placeholder="e.g., AC, Allowance" style="width: 120px;">
+          </div>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Non-AC Label</span>
+              <small>Label for Non-AC items</small>
+            </div>
+            <input type="text" id="nonAcLabel" value="Non-AC" placeholder="e.g., Non-AC, Base" style="width: 120px;">
+          </div>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>AC Detection Field</span>
+              <small>Which column to check for AC status</small>
+            </div>
+            <select id="acDetectionField" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); width: 180px;">
+              <option value="manual">Manual Only</option>
+              <option value="wbs">WBS / Category</option>
+              <option value="subproject">Project Name</option>
+              <option value="vendor">Vendor</option>
+              <option value="lineItem">Line Item</option>
+            </select>
+          </div>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>AC Detection Patterns</span>
+              <small>Text patterns that indicate AC items (comma-separated)</small>
+            </div>
+          </div>
+          <input type="text" id="acPatterns" value="allowance,contingency,ac,change order" style="width: 100%;" placeholder="e.g., allowance,contingency,ac">
+          
+          <div class="settings-row" style="margin-top: 12px;">
+            <div class="settings-label">
+              <span>Default New Items To</span>
+              <small>How to classify items that don't match patterns</small>
+            </div>
+            <select id="acDefaultValue" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); width: 180px;">
+              <option value="ac">AC</option>
+              <option value="nonac" selected>Non-AC</option>
+            </select>
+          </div>
+          
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Show AC/Non-AC in Stats</span>
+              <small>Display separate AC and Non-AC totals in KPIs</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="showAcInStats" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Display Tab -->
+      <div class="settings-panel" id="settingsDisplay">
+        <div class="settings-section">
+          <div class="settings-section-title">🎨 Appearance</div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Default Theme</span>
+              <small>Choose light or dark mode</small>
+            </div>
+            <select id="defaultThemeSelect" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text);">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Compact Mode</span>
+              <small>Reduce padding for more data visibility</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="compactModeToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Show Line Numbers</span>
+              <small>Display row numbers in the table</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="showLineNumbersToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">📊 Default Visible Sections</div>
+          <div class="settings-checkbox-grid">
+            <label><input type="checkbox" id="defaultShowInsights" checked> Smart Insights</label>
+            <label><input type="checkbox" id="defaultShowProgress" checked> Progress Tracker</label>
+            <label><input type="checkbox" id="defaultShowKPIs" checked> KPI Stats</label>
+            <label><input type="checkbox" id="defaultShowFilters" checked> Quick Filters</label>
+            <label><input type="checkbox" id="defaultShowCharts" checked> Project Charts</label>
+            <label><input type="checkbox" id="defaultShowTable" checked> Line Items Table</label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Export Tab -->
+      <div class="settings-panel" id="settingsExport">
+        <div class="settings-section">
+          <div class="settings-section-title">📄 Export Configuration</div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Company Name</span>
+              <small>Shown in exported Excel headers</small>
+            </div>
+            <input type="text" id="companyNameInput" value="" placeholder="e.g., RG&E" style="width: 200px;">
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Report Title Prefix</span>
+              <small>Added before "Spend Review" in exports</small>
+            </div>
+            <input type="text" id="reportPrefixInput" value="" placeholder="e.g., Monthly" style="width: 200px;">
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">📊 Excel Export Options</div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Include Charts in Export</span>
+              <small>Add visual charts to Excel (larger file size)</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="exportChartsToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Include Hidden Items</span>
+              <small>Export items marked as hidden/excluded</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="exportHiddenToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <div class="settings-section-title">📦 Export Tool Template</div>
+          <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">
+            Export a new version of this tool with your current settings pre-configured. 
+            Share with colleagues or use as your default template.
+          </p>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Template Name</span>
+              <small>Name for the exported HTML file</small>
+            </div>
+            <input type="text" id="templateNameInput" value="spend_review_tool_configured" placeholder="filename" style="width: 220px;">
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">
+              <span>Include Current Data</span>
+              <small>Export with currently loaded data (if any)</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="exportWithDataToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div style="margin-top: 12px;">
+            <button class="btn btn-primary" id="exportTemplateBtn" style="width: 100%;">
+              📥 Export Configured Template
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-actions" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <button class="btn btn-ghost" id="resetSettingsBtn" style="margin-right: auto; color: var(--danger);">Reset to Defaults</button>
+        <button class="btn btn-ghost" id="cancelSettings">Cancel</button>
+        <button class="btn btn-primary" id="saveSettings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Column Mapping Modal -->
+  <div class="modal-overlay" id="columnModal">
+    <div class="modal" style="max-width: 750px; max-height: 90vh; overflow-y: auto;">
+      <h3>📊 Configure Column Mapping</h3>
+      <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">Map your Excel columns to the required fields. We've auto-detected what we could.</p>
+      
+      <div id="sheetSelector" style="margin-bottom: 16px; display: none;">
+        <label>Select Sheet</label>
+        <select id="sheetSelect" style="width: 100%; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px;"></select>
+      </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <label>Project Name *</label>
+          <select id="mapSubproject" class="col-select"></select>
+        </div>
+        <div>
+          <label>PO # / PO Number</label>
+          <select id="mapPO" class="col-select"></select>
+        </div>
+        <div>
+          <label>Vendor</label>
+          <select id="mapVendor" class="col-select"></select>
+        </div>
+        <div>
+          <label>WBS / Category</label>
+          <select id="mapWBS" class="col-select"></select>
+        </div>
+        <div>
+          <label>PR Name / Description</label>
+          <select id="mapPR" class="col-select"></select>
+        </div>
+        <div>
+          <label>Line Item</label>
+          <select id="mapLineItem" class="col-select"></select>
+        </div>
+        <div>
+          <label>Actuals / Actual Spend *</label>
+          <select id="mapActual" class="col-select"></select>
+        </div>
+        <div>
+          <label>Forecast *</label>
+          <select id="mapForecast" class="col-select"></select>
+        </div>
+        <div>
+          <label>Variance (optional - will calculate)</label>
+          <select id="mapVariance" class="col-select"></select>
+        </div>
+        <div>
+          <label>Empty Rows <span id="emptyRowsLabel">(detected = 0)</span></label>
+          <input type="number" id="headerRowInput" value="0" min="0" max="20" style="width: 100%; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text);">
+        </div>
+      </div>
+      
+      <div style="background: var(--surface); border-radius: 8px; padding: 12px; margin-bottom: 16px; max-height: 150px; overflow: auto;">
+        <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">DATA PREVIEW (first 3 rows)</div>
+        <div id="dataPreview" style="font-size: 11px; font-family: 'JetBrains Mono', monospace;"></div>
+      </div>
+      
+      <!-- Project Renaming Section -->
+      <div id="projectRenameSection" style="display: none; margin-bottom: 16px;">
+        <div style="font-size: 12px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+          ✏️ Rename Projects <span style="font-weight: 400; color: var(--text-muted);">(optional)</span>
+        </div>
+        <div id="projectRenameList" style="max-height: 150px; overflow-y: auto; background: var(--surface); border-radius: 8px; padding: 8px;"></div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelMapping">Cancel</button>
+        <button class="btn btn-ghost" id="detectProjectsBtn">🔍 Detect Projects</button>
+        <button class="btn btn-primary" id="applyMapping">Apply & Load Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">💰</div>
+        <div class="logo-text">
+          <h1>Spend Review Tool</h1>
+          <span>Variance Analysis Dashboard</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="autosave-indicator saved" id="autosaveIndicator">
+          <div class="autosave-dot"></div>
+          <span>Auto-saved</span>
+        </div>
+        <div class="view-toggle-wrapper">
+          <button class="btn btn-ghost btn-sm" id="viewToggleBtn" title="Show/Hide Sections">👁️ View</button>
+          <div class="view-toggle-dropdown" id="viewToggleDropdown">
+            <div class="view-toggle-title">Show/Hide Sections</div>
+            <label class="view-toggle-item">
+              <input type="checkbox" data-section="insightsPanel" checked> 💡 Smart Insights
+            </label>
+            <label class="view-toggle-item">
+              <input type="checkbox" data-section="progressSection" checked> 📋 Progress Tracker
+            </label>
+            <label class="view-toggle-item">
+              <input type="checkbox" data-section="statsBar" checked> 📊 KPI Stats
+            </label>
+            <label class="view-toggle-item">
+              <input type="checkbox" data-section="quickFilters" checked> 🏷️ Quick Filters
+            </label>
+            <label class="view-toggle-item">
+              <input type="checkbox" data-section="cardsSection" checked> 📈 Project Charts
+            </label>
+            <label class="view-toggle-item">
+              <input type="checkbox" data-section="tableSection" checked> 📋 Line Items Table
+            </label>
+            <div class="view-toggle-actions">
+              <button class="btn btn-ghost btn-sm" id="viewShowAll">Show All</button>
+              <button class="btn btn-ghost btn-sm" id="viewTableOnly">Table Only</button>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="configColumnsBtn" disabled title="Re-configure column mapping">🔧 Columns</button>
+        <button class="btn btn-ghost btn-icon" id="settingsBtn" title="Settings">⚙️</button>
+        <button class="btn btn-ghost btn-icon" id="themeToggle" title="Toggle theme">🌙</button>
+        <button class="btn btn-primary" id="exportExcelBtn" disabled title="Export to Excel">
+          <span>📊</span> Excel
+        </button>
+        <button class="btn btn-success" id="exportBtn" disabled title="Save HTML file">
+          <span>📥</span> Save
+        </button>
+      </div>
+      <button class="header-collapse-btn" id="headerCollapseBtn" title="Collapse header">▲</button>
+    </header>
+
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <div class="upload-content" id="uploadContent">
+        <span class="upload-icon">📊</span>
+        <h2>Drop your Excel file here</h2>
+        <p>or click to browse • Supports .xlsx and .xls</p>
+        <button class="btn btn-primary" style="pointer-events: none;">Choose File</button>
+      </div>
+      <div class="file-info" id="fileInfo" style="display: none;">
+        <div class="file-badge">
+          <span class="icon">📄</span>
+          <div>
+            <div class="name" id="fileName">filename.xlsx</div>
+            <div class="size" id="fileSize">0 KB</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="clearFile">Clear</button>
+      </div>
+    </div>
+
+    <div class="main-content" id="mainContent">
+      <!-- Smart Insights - Collapsible -->
+      <div class="collapsible-section" id="insightsSection" data-section="insightsPanel">
+        <div class="collapsible-header" data-target="insightsContent">
+          <span class="collapse-icon">▼</span>
+          <span class="collapsible-title">💡 Smart Insights</span>
+          <span class="collapse-hint">click to collapse</span>
+        </div>
+        <div class="collapsible-content" id="insightsContent">
+          <div class="insights-panel" id="insightsPanel">
+            <div class="insights-grid" id="insightsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Tracker - Collapsible -->
+      <div class="collapsible-section" id="progressWrapper" data-section="progressSection">
+        <div class="collapsible-header" data-target="progressContent">
+          <span class="collapse-icon">▼</span>
+          <span class="collapsible-title">📋 Review Progress</span>
+          <span class="progress-stats-inline" id="progressStatsInline"></span>
+          <span class="collapse-hint">click to collapse</span>
+        </div>
+        <div class="collapsible-content" id="progressContent">
+          <div class="progress-section" id="progressSection">
+            <div class="progress-bar">
+              <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Stats - Collapsible -->
+      <div class="collapsible-section" id="statsWrapper" data-section="statsBar" style="display: none;">
+        <div class="collapsible-header" data-target="statsContent">
+          <span class="collapse-icon">▼</span>
+          <span class="collapsible-title">📊 KPI Summary</span>
+          <span class="collapse-hint">click to collapse</span>
+        </div>
+        <div class="collapsible-content" id="statsContent">
+          <div class="stats-bar" id="statsBar">
+            <div class="stat-card" style="--stat-color: var(--info);">
+              <div class="label">Forecast (Prev)</div>
+              <div class="value" id="statForecast">$0</div>
+            </div>
+            <div class="stat-card" style="--stat-color: var(--accent);">
+              <div class="label">Actual Spend</div>
+              <div class="value" id="statActual">$0</div>
+            </div>
+            <div class="stat-card" style="--stat-color: var(--warning);">
+              <div class="label">Variance</div>
+              <div class="value" id="statVariance">$0</div>
+              <div class="change" id="statVarianceChange">—</div>
+            </div>
+            <div class="stat-card" style="--stat-color: var(--success);">
+              <div class="label">Forecast (Next)</div>
+              <div class="value" id="statNext">$0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Filters - Collapsible -->
+      <div class="collapsible-section" id="filtersWrapper" data-section="quickFilters" style="display: none;">
+        <div class="collapsible-header" data-target="filtersContent">
+          <span class="collapse-icon">▼</span>
+          <span class="collapsible-title">🏷️ Quick Filters</span>
+          <span class="collapse-hint">click to collapse</span>
+        </div>
+        <div class="collapsible-content" id="filtersContent">
+          <div class="quick-filters" id="quickFilters">
+            <div class="quick-filter active" data-filter="all">📋 All <span class="count" id="countAll">0</span></div>
+            <div class="quick-filter" data-filter="ac">🔵 AC <span class="count" id="countAC">0</span></div>
+            <div class="quick-filter" data-filter="non-ac">⚪ Non-AC <span class="count" id="countNonAC">0</span></div>
+            <div class="quick-filter" data-filter="over-budget">🔴 Over Budget <span class="count" id="countOver">0</span></div>
+            <div class="quick-filter" data-filter="under-budget">🟢 Under Budget <span class="count" id="countUnder">0</span></div>
+            <div class="quick-filter" data-filter="flagged">⭐ Flagged <span class="count" id="countFlagged">0</span></div>
+            <div class="quick-filter" data-filter="has-changes">✏️ Has Changes <span class="count" id="countChanges">0</span></div>
+            <div class="quick-filter" data-filter="has-notes">📝 Has Notes <span class="count" id="countNotes">0</span></div>
+          </div>
+          <div class="toolbar" id="toolbar">
+            <div class="search-box">
+              <input type="text" id="searchInput" placeholder="Search vendors, POs, projects...">
+            </div>
+            <div class="filter-chips" id="projectFilters"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project Charts - Collapsible -->
+      <div class="collapsible-section" id="chartsWrapper" data-section="cardsSection" style="display: none;">
+        <div class="collapsible-header" data-target="chartsContent">
+          <span class="collapse-icon">▼</span>
+          <span class="collapsible-title">📈 Project Breakdown</span>
+          <span class="collapse-hint">click to collapse</span>
+        </div>
+        <div class="collapsible-content" id="chartsContent">
+          <div class="cards-section" id="cardsSection">
+            <div class="cards-grid" id="cardsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line Items Table - Collapsible -->
+      <div class="collapsible-section expandable" id="tableWrapper" data-section="tableSection" style="display: none;">
+        <div class="collapsible-header" data-target="tableContent">
+          <span class="collapse-icon">▼</span>
+          <span class="collapsible-title">📋 Line Items</span>
+          <span id="rowCount" style="color: var(--text-muted); font-weight: 400; margin-left: 8px;"></span>
+          <div class="table-header-actions">
+            <button class="btn btn-ghost btn-sm" id="selectAllBtn">☑️ Select All</button>
+            <button class="btn btn-ghost btn-sm" id="showAllBtn">Show All</button>
+          </div>
+          <span class="collapse-hint">click to collapse</span>
+        </div>
+        <div class="collapsible-content" id="tableContent">
+          <div class="table-section" id="tableSection">
+            <div class="bulk-actions" id="bulkActions">
+              <span class="selected-count"><span id="selectedCount">0</span> selected</span>
+              <button class="btn btn-sm btn-ghost" id="bulkFlag">⭐ Flag</button>
+              <button class="btn btn-sm btn-ghost" id="bulkHide">🙈 Hide</button>
+              <button class="btn btn-sm btn-ghost" id="bulkCopyActual">📋 Copy Actual → Forecast</button>
+              <button class="btn btn-sm btn-ghost" id="bulkSetAC">🔵 Set AC</button>
+              <button class="btn btn-sm btn-ghost" id="bulkSetNonAC">⚪ Set Non-AC</button>
+              <button class="btn btn-sm btn-ghost" id="bulkClearSelection">✕ Clear Selection</button>
+            </div>
+            <div class="column-toggles" id="columnToggles"></div>
+            <div class="table-container" id="tableContainer">
+              <table id="dataTable">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" id="emptyState">
+        <div class="icon">📂</div>
+        <h3>No data loaded</h3>
+        <p>Upload an Excel file to get started</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="shortcuts-hint">
+    <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</div>
+    <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>F</kbd> Search</div>
+    <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>E</kbd> Export</div>
+  </div>
+
+  <script>
+    // ============ POLYFILLS FOR OLDER BROWSERS ============
+    if (!String.prototype.includes) {
+      String.prototype.includes = function(search, start) {
+        if (typeof start !== 'number') start = 0;
+        if (start + search.length > this.length) return false;
+        return this.indexOf(search, start) !== -1;
+      };
+    }
+    if (!Array.prototype.includes) {
+      Array.prototype.includes = function(search, start) {
+        if (typeof start !== 'number') start = 0;
+        for (var i = start; i < this.length; i++) {
+          if (this[i] === search) return true;
+        }
+        return false;
+      };
+    }
+    if (!Array.prototype.find) {
+      Array.prototype.find = function(predicate) {
+        for (var i = 0; i < this.length; i++) {
+          if (predicate(this[i], i, this)) return this[i];
+        }
+        return undefined;
+      };
+    }
+    if (!Element.prototype.closest) {
+      Element.prototype.closest = function(s) {
+        var el = this;
+        do {
+          if (el.matches(s)) return el;
+          el = el.parentElement || el.parentNode;
+        } while (el !== null && el.nodeType === 1);
+        return null;
+      };
+    }
+
+    // ============ UTILITIES ============
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+    const CURRENCY_RE = /[^0-9.-]/g;
+    const parseMoney = (val) => {
+      if (val == null) return 0;
+      if (typeof val === 'number') return val;
+      let s = String(val).trim();
+      if (!s) return 0;
+      let negative = false;
+      if (s.startsWith('(') && s.endsWith(')')) {
+        negative = true;
+        s = s.slice(1, -1);
+      }
+      s = s.replace(/[^0-9.\-]/g, '');
+      if (!s) return 0;
+      let num = parseFloat(s);
+      if (Number.isNaN(num)) return 0;
+      return negative ? -num : num;
+    };
+
+    const fmt = (x) =>
+      '$' +
+      (parseMoney(x) || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+
+
+    const debounce = (fn, wait) => { let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); }; };
+
+    const toast = (msg, type = 'success') => {
+      const t = $('#toast');
+      t.className = `toast ${type}`;
+      t.querySelector('.toast-icon').textContent = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+      t.querySelector('.toast-message').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    };
+
+    const setLoading = (show, msg = 'Processing...') => {
+      const l = $('#loading');
+      l.querySelector('.loading-text').textContent = msg;
+      l.classList.toggle('show', show);
+    };
+
+    const celebrate = () => {
+      const colors = ['#6366f1', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444'];
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDelay = Math.random() * 0.5 + 's';
+        c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 3500);
+      }
+    };
+
+    // ============ STATE ============
+    let DATA = [];
+    let chartRefs = [];
+    let currentFilter = 'ALL';
+    let quickFilter = 'all';
+    let searchTerm = '';
+    let sortCol = null;
+    let sortDir = 'asc';
+    let visibleCols = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12]);
+    let projectTitles = {};
+    let editingProject = null;
+    let editingNoteIdx = null;
+    let isDarkMode = false;
+    let selectedRows = new Set();
+    let undoStack = [];
+    let settings = {
+      varianceThreshold: 10,
+      autoSave: true
+    };
+
+    var COLUMNS = [
+      { key: 'select', label: '☑', sortable: false },
+      { key: 'action', label: 'Actions', sortable: false },
+      { key: 'subproject', label: 'Project', sortable: true },
+      { key: 'po', label: 'PO #', sortable: true },
+      { key: 'vendor', label: 'Vendor', sortable: true },
+      { key: 'wbs', label: 'WBS', sortable: true },
+      { key: 'pr', label: 'PR Name', sortable: true },
+      { key: 'lineItem', label: 'Line Item', sortable: true },
+      { key: 'forecastPrev', label: 'Forecast (Prev)', sortable: true },
+      { key: 'actual', label: 'Actual', sortable: true },
+      { key: 'variance', label: 'Variance', sortable: true },
+      { key: 'forecastEntry', label: 'Forecast Entry', sortable: false },
+      { key: 'forecastNext', label: 'Forecast (Next)', sortable: true }
+    ];
+
+    const LOCAL_STORAGE_KEY = 'spendReviewToolState';
+
+    // ============ UNDO SYSTEM ============
+    const saveUndo = (action, data) => {
+      undoStack.push({ action, data, timestamp: Date.now() });
+      if (undoStack.length > 20) undoStack.shift();
+    };
+
+    const performUndo = () => {
+      if (undoStack.length === 0) return;
+      const last = undoStack.pop();
+      
+      if (last.action === 'forecastChange') {
+        DATA[last.data.idx].forecastNext = last.data.oldValue;
+      } else if (last.action === 'exclude') {
+        DATA[last.data.idx].excluded = last.data.oldValue;
+      } else if (last.action === 'flag') {
+        DATA[last.data.idx].flagged = last.data.oldValue;
+      } else if (last.action === 'toggleAC') {
+        DATA[last.data.idx].isAC = last.data.oldValue;
+      } else if (last.action === 'bulk') {
+        last.data.changes.forEach(c => {
+          if (c.field === 'forecastNext') DATA[c.idx].forecastNext = c.oldValue;
+          if (c.field === 'excluded') DATA[c.idx].excluded = c.oldValue;
+          if (c.field === 'flagged') DATA[c.idx].flagged = c.oldValue;
+          if (c.field === 'isAC') DATA[c.idx].isAC = c.oldValue;
+        });
+      }
+      
+      renderAll();
+      autoSave();
+      toast('Undone!', 'info');
+    };
+
+    const showUndoToast = (msg) => {
+      const t = $('#undoToast');
+      t.querySelector('.undo-message').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 5000);
+    };
+
+    $('#undoBtn').onclick = () => {
+      $('#undoToast').classList.remove('show');
+      performUndo();
+    };
+
+    // ============ AUTO-SAVE ============
+    const autoSave = debounce(() => {
+      if (!settings.autoSave || DATA.length === 0) return;
+      
+      const indicator = $('#autosaveIndicator');
+      indicator.className = 'autosave-indicator saving';
+      indicator.querySelector('span').textContent = 'Saving...';
+      
+      const state = {
+        data: DATA.map(r => ({
+          key: getRowKey(r),
+          forecastNext: r.forecastNext,
+          excluded: r.excluded,
+          flagged: r.flagged,
+          note: r.note,
+          isAC: r.isAC
+        })),
+        projectTitles,
+        settings
+      };
+      
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+      
+      setTimeout(() => {
+        indicator.className = 'autosave-indicator saved';
+        indicator.querySelector('span').textContent = 'Auto-saved';
+      }, 500);
+    }, 1000);
+
+    const loadAutoSave = () => {
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return null;
+    };
+
+    // ============ EMBEDDED STATE ============
+    const readEmbeddedState = () => {
+      try {
+        const el = $('#EMBEDDED_STATE');
+        return el ? JSON.parse(el.textContent || '{}') : {};
+      } catch (e) { return {}; }
+    };
+
+    const getRowKey = (row) => `${row.po}\n${row.vendor}\n${row.pr}\n${row.lineItem}`;
+    const getDisplayTitle = (originalName) => projectTitles[originalName] || originalName;
+
+    // ============ FILE HANDLING ============
+    const uploadZone = $('#uploadZone');
+    const fileInput = $('#fileInput');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+      uploadZone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); });
+    });
+    ['dragenter', 'dragover'].forEach(evt => {
+      uploadZone.addEventListener(evt, () => uploadZone.classList.add('drag-over'));
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      uploadZone.addEventListener(evt, () => uploadZone.classList.remove('drag-over'));
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) processFile(file);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) processFile(file);
+    });
+
+    $('#clearFile').addEventListener('click', () => {
+      fileInput.value = '';
+      DATA = [];
+      projectTitles = {};
+      rawWorkbook = null;
+      currentSheetData = [];
+      columnMapping = { subproject: '', po: '', vendor: '', wbs: '', pr: '', lineItem: '', actual: '', forecast: '', variance: '' };
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+      $('#configColumnsBtn').disabled = true;
+      resetUI();
+    });
+
+    const processFile = (file) => {
+      setLoading(true, 'Reading Excel file...');
+      
+      $('#uploadContent').style.display = 'none';
+      $('#fileInfo').style.display = 'flex';
+      $('#fileName').textContent = file.name;
+      $('#fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+      uploadZone.classList.add('has-file');
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          rawWorkbook = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+          setLoading(false);
+          showColumnMappingModal();
+        } catch (err) {
+          setLoading(false);
+          toast('Error reading file: ' + err.message, 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+
+    // ============ COLUMN MAPPING ============
+    let rawWorkbook = null;
+    let currentSheetData = [];
+    let columnMapping = {
+      subproject: '', po: '', vendor: '', wbs: '', pr: '', lineItem: '', actual: '', forecast: '', variance: ''
+    };
+
+    const showColumnMappingModal = () => {
+      try {
+        if (!rawWorkbook) {
+          console.error('No workbook loaded');
+          toast('No file loaded', 'error');
+          return;
+        }
+        
+        // Populate sheet selector
+        const sheetSelect = $('#sheetSelect');
+        const sheetSelector = $('#sheetSelector');
+        
+        if (!sheetSelect || !sheetSelector) {
+          console.error('Sheet selector elements not found');
+          return;
+        }
+        
+        sheetSelect.innerHTML = '';
+        
+        if (rawWorkbook.SheetNames.length > 1) {
+          sheetSelector.style.display = 'block';
+          rawWorkbook.SheetNames.forEach(name => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            sheetSelect.appendChild(opt);
+          });
+        } else {
+          sheetSelector.style.display = 'none';
+        }
+        
+        // Load first sheet
+        loadSheetForMapping(rawWorkbook.SheetNames[0]);
+        
+        $('#columnModal').classList.add('show');
+      } catch (err) {
+        console.error('Error showing column mapping modal:', err);
+        toast('Error loading column mapping: ' + err.message, 'error');
+      }
+    };
+
+    const loadSheetForMapping = (sheetName, forceHeaderRow) => {
+      try {
+        forceHeaderRow = forceHeaderRow !== undefined ? forceHeaderRow : null;
+        const sh = rawWorkbook.Sheets[sheetName];
+        
+        if (!sh) {
+          console.error('Sheet not found:', sheetName);
+          toast('Sheet not found: ' + sheetName, 'error');
+          return;
+        }
+        
+        // Auto-detect header row by finding first row with recognizable column names
+        var detectedHeaderRow = 0;
+        if (forceHeaderRow === null) {
+          var sheetRef = sh['!ref'] || 'A1';
+          var range = XLSX.utils.decode_range(sheetRef);
+          
+          // Get header patterns from master settings
+          var headerPatternStr = 'subproject,project,vendor,po#,actual,forecast';
+          if (typeof masterSettings !== 'undefined' && masterSettings.columnPatterns && masterSettings.columnPatterns.headerPatterns) {
+            headerPatternStr = masterSettings.columnPatterns.headerPatterns;
+          }
+          var searchPatterns = headerPatternStr.split(',').map(function(p) { return p.trim().toLowerCase(); }).filter(function(p) { return p.length > 0; });
+          
+          for (var R = range.s.r; R <= Math.min(range.e.r, 20); R++) {
+            var foundMatch = false;
+            for (var C = range.s.c; C <= range.e.c; C++) {
+              var addr = XLSX.utils.encode_cell({ r: R, c: C });
+              var cell = sh[addr];
+              if (cell && cell.v) {
+                var val = String(cell.v).toLowerCase();
+                for (var i = 0; i < searchPatterns.length; i++) {
+                  if (val.indexOf(searchPatterns[i]) !== -1) {
+                    detectedHeaderRow = R;
+                    foundMatch = true;
+                    break;
+                  }
+                }
+                if (foundMatch) break;
+              }
+            }
+            if (foundMatch) break;
+          }
+          
+          $('#headerRowInput').value = detectedHeaderRow;
+          $('#emptyRowsLabel').textContent = '(detected = ' + detectedHeaderRow + ')';
+        } else {
+          detectedHeaderRow = forceHeaderRow;
+        }
+        
+        var headerRow = parseInt($('#headerRowInput').value) || detectedHeaderRow;
+        
+        // Get all rows as JSON
+        currentSheetData = XLSX.utils.sheet_to_json(sh, { defval: '', range: headerRow });
+        
+        if (currentSheetData.length === 0) {
+          toast('No data found. Try adjusting the empty rows value.', 'error');
+          return;
+        }
+        
+        // Get column names
+        var columns = Object.keys(currentSheetData[0] || {});
+        
+        // Populate all column dropdowns
+        var selects = ['mapSubproject', 'mapPO', 'mapVendor', 'mapWBS', 'mapPR', 'mapLineItem', 'mapActual', 'mapForecast', 'mapVariance'];
+        selects.forEach(function(id) {
+          var select = $('#' + id);
+          if (select) {
+            select.innerHTML = '<option value="">-- Select Column --</option>';
+            columns.forEach(function(col) {
+              var opt = document.createElement('option');
+              opt.value = col;
+              opt.textContent = col.length > 40 ? col.substring(0, 37) + '...' : col;
+              opt.title = col;
+              select.appendChild(opt);
+            });
+          }
+        });
+        
+        // Auto-detect columns
+        autoDetectColumns(columns);
+        
+        // Show preview
+        updateDataPreview();
+        
+        // Hide project rename section until detection
+        $('#projectRenameSection').style.display = 'none';
+      } catch (err) {
+        console.error('Error loading sheet for mapping:', err);
+        toast('Error loading sheet: ' + err.message, 'error');
+      }
+    };
+
+    const autoDetectColumns = (columns) => {
+      // Build patterns from master settings
+      var getPatterns = function(settingKey) {
+        var patternStr = '';
+        if (typeof masterSettings !== 'undefined' && masterSettings.columnPatterns && masterSettings.columnPatterns[settingKey]) {
+          patternStr = masterSettings.columnPatterns[settingKey];
+        } else if (typeof defaultColumnPatterns !== 'undefined' && defaultColumnPatterns[settingKey]) {
+          patternStr = defaultColumnPatterns[settingKey];
+        }
+        return patternStr.split(',').map(function(p) { return p.trim().toLowerCase(); }).filter(function(p) { return p.length > 0; });
+      };
+      
+      const patterns = {
+        subproject: getPatterns('project'),
+        po: getPatterns('po'),
+        vendor: getPatterns('vendor'),
+        wbs: getPatterns('wbs'),
+        pr: getPatterns('pr'),
+        lineItem: getPatterns('lineItem'),
+        actual: getPatterns('actual'),
+        forecast: getPatterns('forecast'),
+        variance: getPatterns('variance')
+      };
+      
+      Object.keys(patterns).forEach(field => {
+        const selectId = 'map' + field.charAt(0).toUpperCase() + field.slice(1);
+        const select = $('#' + selectId);
+        if (!select) return;
+        
+        // Find best match
+        for (var i = 0; i < patterns[field].length; i++) {
+          var pattern = patterns[field][i];
+          const match = columns.find(c => c.toLowerCase().includes(pattern));
+          if (match) {
+            select.value = match;
+            break;
+          }
+        }
+      });
+    };
+
+    const updateDataPreview = () => {
+      const preview = $('#dataPreview');
+      if (currentSheetData.length === 0) {
+        preview.innerHTML = '<span style="color: var(--text-muted);">No data to preview</span>';
+        return;
+      }
+      
+      const rows = currentSheetData.slice(0, 3);
+      const cols = Object.keys(rows[0] || {}).slice(0, 6);
+      
+      let html = '<table style="width: 100%; border-collapse: collapse; font-size: 10px;">';
+      html += '<tr style="background: var(--chip-bg);">';
+      cols.forEach(c => html += `<th style="padding: 4px; text-align: left; border-bottom: 1px solid var(--border);">${c.substring(0, 15)}${c.length > 15 ? '...' : ''}</th>`);
+      html += '</tr>';
+      
+      rows.forEach(row => {
+        html += '<tr>';
+        cols.forEach(c => {
+          const val = row[c];
+          const display = val === null || val === undefined ? '' : String(val).substring(0, 20);
+          html += `<td style="padding: 4px; border-bottom: 1px solid var(--border);">${display}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</table>';
+      
+      preview.innerHTML = html;
+    };
+
+    const applyColumnMapping = () => {
+      columnMapping = {
+        subproject: $('#mapSubproject').value,
+        po: $('#mapPO').value,
+        vendor: $('#mapVendor').value,
+        wbs: $('#mapWBS').value,
+        pr: $('#mapPR').value,
+        lineItem: $('#mapLineItem').value,
+        actual: $('#mapActual').value,
+        forecast: $('#mapForecast').value,
+        variance: $('#mapVariance').value
+      };
+      
+      // Validate required fields
+      if (!columnMapping.subproject) {
+        toast('Please select a Project Name column', 'error');
+        return false;
+      }
+      if (!columnMapping.actual && !columnMapping.forecast) {
+        toast('Please select at least Actual or Forecast column', 'error');
+        return false;
+      }
+      
+      // Apply any project renames from the modal
+      $$('#projectRenameList input').forEach(input => {
+        const original = input.dataset.original;
+        const newName = input.value.trim();
+        if (newName && newName !== original) {
+          projectTitles[original] = newName;
+        } else if (projectTitles[original] && newName === original) {
+          delete projectTitles[original];
+        }
+      });
+      
+      buildDataFromMapping();
+      $('#columnModal').classList.remove('show');
+      $('#configColumnsBtn').disabled = false;
+      toast('Data loaded successfully!');
+      return true;
+    };
+
+    // Detect projects from data
+    const detectProjectsForRename = () => {
+      const projectCol = $('#mapSubproject').value;
+      if (!projectCol) {
+        toast('Please select a Project Name column first', 'error');
+        return;
+      }
+      
+      // Get unique project names
+      const projects = new Set();
+      currentSheetData.forEach(row => {
+        const val = row[projectCol];
+        if (val && !String(val).toLowerCase().includes('total') && !String(val).toLowerCase().includes('grand')) {
+          projects.add(String(val));
+        }
+      });
+      
+      const uniqueProjects = [...projects].sort();
+      
+      if (uniqueProjects.length === 0) {
+        toast('No projects found in selected column', 'error');
+        return;
+      }
+      
+      // Build rename UI
+      const list = $('#projectRenameList');
+      list.innerHTML = '';
+      
+      uniqueProjects.forEach(proj => {
+        const div = document.createElement('div');
+        div.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 6px;';
+        div.innerHTML = `
+          <span style="flex: 1; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${proj}">${proj.substring(0, 30)}${proj.length > 30 ? '...' : ''}</span>
+          <span style="color: var(--text-dim);">→</span>
+          <input type="text" data-original="${proj}" value="${projectTitles[proj] || proj}" style="flex: 1; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 11px;">
+        `;
+        list.appendChild(div);
+      });
+      
+      $('#projectRenameSection').style.display = 'block';
+      toast(`Found ${uniqueProjects.length} projects`);
+    };
+
+    // Sheet selector change
+    (function() {
+      var sheetSelect = $('#sheetSelect');
+      if (sheetSelect) {
+        sheetSelect.addEventListener('change', function(e) {
+          loadSheetForMapping(e.target.value);
+        });
+      }
+    })();
+
+    // Header row change
+    (function() {
+      var headerRowInput = $('#headerRowInput');
+      if (headerRowInput) {
+        headerRowInput.addEventListener('change', function() {
+          if (rawWorkbook) {
+            var sheetName = $('#sheetSelect').value || rawWorkbook.SheetNames[0];
+            var headerRow = parseInt($('#headerRowInput').value) || 0;
+            loadSheetForMapping(sheetName, headerRow);
+          }
+        });
+      }
+    })();
+
+    // Detect projects button
+    (function() {
+      var detectBtn = $('#detectProjectsBtn');
+      if (detectBtn) {
+        detectBtn.addEventListener('click', detectProjectsForRename);
+      }
+    })();
+
+    // Apply mapping button
+    (function() {
+      var applyBtn = $('#applyMapping');
+      if (applyBtn) {
+        applyBtn.addEventListener('click', applyColumnMapping);
+      }
+    })();
+    
+    // Cancel mapping
+    (function() {
+      var cancelBtn = $('#cancelMapping');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', function() {
+          $('#columnModal').classList.remove('show');
+        });
+      }
+    })();
+    
+    // Configure columns button
+    (function() {
+      var configBtn = $('#configColumnsBtn');
+      if (configBtn) {
+        configBtn.addEventListener('click', function() {
+          if (rawWorkbook) showColumnMappingModal();
+        });
+      }
+    })();
+
+    // ============ DATA BUILDING ============
+    let detectedPeriod = ''; // Store detected period for display
+    
+    const buildDataFromMapping = () => {
+      DATA = [];
+      let lastSP = '';
+      let lastWBS = '';
+      const seen = new Set();
+      const embeddedState = readEmbeddedState();
+      const autoSaved = loadAutoSave();
+
+      if (embeddedState._projectTitles) projectTitles = embeddedState._projectTitles;
+      if (autoSaved && autoSaved.projectTitles) projectTitles = { ...projectTitles, ...autoSaved.projectTitles };
+      if (autoSaved && autoSaved.settings) settings = { ...settings, ...autoSaved.settings };
+
+      // Extract period from column name
+      const actualColName = columnMapping.actual || '';
+      const match = actualColName.match(/([A-Za-z]{3}\s*\d{4})/);
+      if (match) detectedPeriod = match[1];
+
+      for (const r of currentSheetData) {
+        // Skip total rows
+        const spId = r['Subproject ID (Attributes)'] || r[columnMapping.subproject] || '';
+        if (spId.toString().toLowerCase().includes('total') || spId.toString().toLowerCase().includes('grand')) continue;
+        
+        let sp = r[columnMapping.subproject] || lastSP;
+        if (sp) lastSP = sp; else sp = lastSP;
+        
+        let wbs = columnMapping.wbs ? (r[columnMapping.wbs] || lastWBS) : '';
+        if (wbs) lastWBS = wbs; else wbs = lastWBS;
+        
+        const po = columnMapping.po ? (r[columnMapping.po] || '') : '';
+        const vendor = columnMapping.vendor ? (r[columnMapping.vendor] || '') : '';
+        const pr = columnMapping.pr ? (r[columnMapping.pr] || '') : '';
+        const li = columnMapping.lineItem ? (r[columnMapping.lineItem] || '') : '';
+        
+        // Skip rows with no identifying info
+        if (!sp && !po && !vendor && !pr) continue;
+        
+        const key = `${sp}\n${po}\n${vendor}\n${pr}\n${li}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        
+        const fp = columnMapping.forecast ? parseMoney(r[columnMapping.forecast]) : 0;
+        const ac = columnMapping.actual ? parseMoney(r[columnMapping.actual]) : 0;
+        const va = columnMapping.variance
+          ? (parseMoney(r[columnMapping.variance]) || (ac - fp))
+          : (ac - fp);
+        
+        const row = {
+          subproject: sp,
+          po, vendor, wbs, pr,
+          lineItem: li,
+          forecastPrev: fp,
+          actual: ac,
+          variance: va,
+          forecastNext: 0,
+          excluded: false,
+          flagged: false,
+          note: '',
+          isAC: true
+        };
+        
+        // Apply embedded state
+        const stateKey = getRowKey(row);
+        if (embeddedState[stateKey]) {
+          if (typeof embeddedState[stateKey].nx === 'number') row.forecastNext = embeddedState[stateKey].nx;
+          if (embeddedState[stateKey].excluded) row.excluded = true;
+          if (embeddedState[stateKey].flagged) row.flagged = true;
+          if (embeddedState[stateKey].note) row.note = embeddedState[stateKey].note;
+          if (embeddedState[stateKey].isAC !== undefined) row.isAC = embeddedState[stateKey].isAC;
+        }
+        
+        // Apply auto-saved state
+        if (autoSaved && autoSaved.data) {
+          const saved = autoSaved.data.find(d => d.key === stateKey);
+          if (saved) {
+            if (typeof saved.forecastNext === 'number') row.forecastNext = saved.forecastNext;
+            if (saved.excluded !== undefined) row.excluded = saved.excluded;
+            if (saved.flagged !== undefined) row.flagged = saved.flagged;
+            if (saved.note) row.note = saved.note;
+            if (saved.isAC !== undefined) row.isAC = saved.isAC;
+          }
+        }
+        
+        DATA.push(row);
+      }
+      
+      // Update period display if detected
+      if (detectedPeriod) {
+        const periodEl = document.querySelector('.logo-text span');
+        if (periodEl) periodEl.textContent = `Variance Analysis • ${detectedPeriod}`;
+      }
+
+      renderAll();
+    };
+    
+    // Legacy buildData for embedded state files
+    const findColumnByPattern = (row, patterns) => {
+      const keys = Object.keys(row);
+      for (const pattern of patterns) {
+        const found = keys.find(k => k.toLowerCase().includes(pattern.toLowerCase()));
+        if (found) return found;
+      }
+      return null;
+    };
+    
+    const buildData = (rows) => {
+      currentSheetData = rows;
+      // Try auto-detection for legacy support
+      const sampleRow = rows[0] || {};
+      columnMapping = {
+        subproject: findColumnByPattern(sampleRow, ['Subproject Name', 'Project Name', 'Subproject']) || '',
+        po: findColumnByPattern(sampleRow, ['PO#', 'PO-', 'PO #']) || '',
+        vendor: findColumnByPattern(sampleRow, ['Vendor', 'Cost Element']) || '',
+        wbs: findColumnByPattern(sampleRow, ['WBS', 'Category']) || '',
+        pr: findColumnByPattern(sampleRow, ['PO/PR Name', 'PR Name', 'Description']) || '',
+        lineItem: findColumnByPattern(sampleRow, ['Line Item', 'Line']) || '',
+        actual: findColumnByPattern(sampleRow, ['Actual', '$Actual']) || '',
+        forecast: findColumnByPattern(sampleRow, ['Forecast']) || '',
+        variance: findColumnByPattern(sampleRow, ['Variance']) || ''
+      };
+      buildDataFromMapping();
+    };
+
+    // ============ RENDERING ============
+    const renderAll = () => {
+      if (DATA.length === 0) { resetUI(); return; }
+
+      $('#emptyState').style.display = 'none';
+      
+      // Show collapsible wrappers
+      var insightsSection = $('#insightsSection');
+      var progressWrapper = $('#progressWrapper');
+      var statsWrapper = $('#statsWrapper');
+      var filtersWrapper = $('#filtersWrapper');
+      var chartsWrapper = $('#chartsWrapper');
+      var tableWrapper = $('#tableWrapper');
+      
+      if (insightsSection) insightsSection.style.display = 'block';
+      if (progressWrapper) progressWrapper.style.display = 'block';
+      if (statsWrapper) statsWrapper.style.display = 'block';
+      if (filtersWrapper) filtersWrapper.style.display = 'block';
+      if (chartsWrapper) chartsWrapper.style.display = 'block';
+      if (tableWrapper) tableWrapper.style.display = 'flex';
+      
+      // Show inner elements
+      $('#statsBar').style.display = 'grid';
+      $('#quickFilters').style.display = 'flex';
+      $('#toolbar').style.display = 'flex';
+      $('#cardsSection').style.display = 'block';
+      $('#tableSection').style.display = 'block';
+      $('#progressSection').classList.add('show');
+      $('#insightsPanel').classList.add('show');
+      $('#exportBtn').disabled = false;
+      $('#exportExcelBtn').disabled = false;
+
+      renderStats();
+      renderFilters();
+      renderQuickFilterCounts();
+      renderInsights();
+      renderProgress();
+      renderCards();
+      renderColumnToggles();
+      renderTable();
+      updateBulkActionsBar();
+      
+      // Apply section visibility and collapse state
+      if (typeof applySectionVisibility === 'function') {
+        applySectionVisibility();
+      }
+      if (typeof applyCollapseState === 'function') {
+        applyCollapseState();
+      }
+    };
+
+    const resetUI = () => {
+      $('#emptyState').style.display = 'block';
+      
+      // Hide collapsible wrappers
+      var insightsSection = $('#insightsSection');
+      var progressWrapper = $('#progressWrapper');
+      var statsWrapper = $('#statsWrapper');
+      var filtersWrapper = $('#filtersWrapper');
+      var chartsWrapper = $('#chartsWrapper');
+      var tableWrapper = $('#tableWrapper');
+      
+      if (insightsSection) insightsSection.style.display = 'none';
+      if (progressWrapper) progressWrapper.style.display = 'none';
+      if (statsWrapper) statsWrapper.style.display = 'none';
+      if (filtersWrapper) filtersWrapper.style.display = 'none';
+      if (chartsWrapper) chartsWrapper.style.display = 'none';
+      if (tableWrapper) tableWrapper.style.display = 'none';
+      
+      $('#statsBar').style.display = 'none';
+      $('#quickFilters').style.display = 'none';
+      $('#toolbar').style.display = 'none';
+      $('#cardsSection').style.display = 'none';
+      $('#tableSection').style.display = 'none';
+      $('#progressSection').classList.remove('show');
+      $('#insightsPanel').classList.remove('show');
+      $('#exportBtn').disabled = true;
+      $('#exportExcelBtn').disabled = true;
+      $('#uploadContent').style.display = 'block';
+      $('#fileInfo').style.display = 'none';
+      uploadZone.classList.remove('has-file');
+      destroyCharts();
+    };
+
+    const getFilteredData = () => {
+      return DATA.filter((row) => {
+        const threshold = settings.varianceThreshold / 100;
+
+        // AC / Non-AC filters
+        if (quickFilter === 'ac' && !row.isAC) return false;
+        if (quickFilter === 'non-ac' && row.isAC) return false;
+
+        // Over / under budget
+        if (quickFilter === 'over-budget' &&
+            !(row.variance > row.forecastPrev * threshold)) return false;
+
+        if (quickFilter === 'under-budget' &&
+            !(row.variance < -row.forecastPrev * threshold)) return false;
+
+        // Flagged
+        if (quickFilter === 'flagged' && !row.flagged) return false;
+
+        // Has changes = Forecast Next is non-zero
+        if (quickFilter === 'has-changes' && row.forecastNext === 0) return false;
+
+        // Has notes
+        if (quickFilter === 'has-notes' && !row.note) return false;
+
+        // Always hide excluded rows in main table
+        if (row.excluded) return false;
+
+        // Subproject filter
+        if (currentFilter !== 'ALL' && row.subproject !== currentFilter) return false;
+
+        // Search filter
+        if (searchTerm) {
+          const s = searchTerm.toLowerCase();
+          return [row.subproject, row.po, row.vendor, row.pr, row.wbs]
+            .some((v) => (v || '').toLowerCase().includes(s));
+        }
+
+        return true;
+      });
+    };
+
+    const renderQuickFilterCounts = () => {
+      const threshold = settings.varianceThreshold / 100;
+      let all = 0;
+      let over = 0;
+      let under = 0;
+      let flagged = 0;
+      let changes = 0;
+      let notes = 0;
+      let ac = 0;
+      let nonAC = 0;
+
+      DATA.forEach((r) => {
+        // Ignore excluded rows in counts
+        if (r.excluded) return;
+
+        all++;
+
+        if (r.variance > r.forecastPrev * threshold) over++;
+        if (r.variance < -r.forecastPrev * threshold) under++;
+        if (r.flagged) flagged++;
+        if (r.forecastNext !== 0) changes++;
+        if (r.note) notes++;
+
+        if (r.isAC) ac++;
+        else nonAC++;
+      });
+
+      $('#countAll').textContent = all;
+      $('#countAC').textContent = ac;
+      $('#countNonAC').textContent = nonAC;
+      $('#countOver').textContent = over;
+      $('#countUnder').textContent = under;
+      $('#countFlagged').textContent = flagged;
+      $('#countChanges').textContent = changes;
+      $('#countNotes').textContent = notes;
+    };
+
+    const renderInsights = () => {
+      const grid = $('#insightsGrid');
+      grid.innerHTML = '';
+      
+      const threshold = settings.varianceThreshold / 100;
+      const active = DATA.filter(r => !r.excluded);
+      const overBudget = active.filter(r => r.variance > r.forecastPrev * threshold);
+      const underBudget = active.filter(r => r.variance < -r.forecastPrev * threshold);
+      const reviewed = active.filter(r => r.forecastNext !== 0 || r.flagged || r.note);
+      const totalVariance = active.reduce((sum, r) => sum + r.variance, 0);
+      
+      const insights = [];
+      
+      if (overBudget.length > 0) {
+        const amount = overBudget.reduce((s, r) => s + r.variance, 0);
+        insights.push({ type: 'danger', icon: '🔴', text: `${overBudget.length} items over budget by ${fmtCompact(amount)}` });
+      }
+      
+      if (underBudget.length > 0) {
+        const amount = Math.abs(underBudget.reduce((s, r) => s + r.variance, 0));
+        insights.push({ type: 'success', icon: '🟢', text: `${underBudget.length} items under budget, saving ${fmtCompact(amount)}` });
+      }
+      
+      const unreviewed = active.length - reviewed.length;
+      if (unreviewed > 0) {
+        insights.push({ type: 'warning', icon: '⏳', text: `${unreviewed} items still need review` });
+      }
+      
+      if (totalVariance > 0) {
+        insights.push({ type: 'info', icon: '📊', text: `Net overspend: ${fmtCompact(totalVariance)}` });
+      } else if (totalVariance < 0) {
+        insights.push({ type: 'success', icon: '📊', text: `Net savings: ${fmtCompact(Math.abs(totalVariance))}` });
+      }
+      
+      insights.forEach(i => {
+        const div = document.createElement('div');
+        div.className = `insight-item ${i.type}`;
+        div.innerHTML = `<span>${i.icon}</span> ${i.text}`;
+        grid.appendChild(div);
+      });
+    };
+
+    const renderProgress = () => {
+      const active = DATA.filter(r => !r.excluded);
+      const reviewed = active.filter(r => r.forecastNext !== 0 || r.flagged || r.note).length;
+      const total = active.length;
+      const pct = total ? (reviewed / total * 100) : 0;
+      
+      $('#progressFill').style.width = pct + '%';
+      var progressStats = $('#progressStats');
+      if (progressStats) progressStats.textContent = reviewed + ' of ' + total + ' items reviewed (' + pct.toFixed(0) + '%)';
+      
+      // Also update inline stats in collapsible header
+      var inlineStats = $('#progressStatsInline');
+      if (inlineStats) inlineStats.textContent = reviewed + '/' + total + ' (' + pct.toFixed(0) + '%)';
+    };
+
+    const renderFilters = () => {
+      const projects = [...new Set(DATA.map(r => r.subproject))].sort();
+      const counts = {};
+      DATA.forEach(r => { if (!r.excluded) counts[r.subproject] = (counts[r.subproject] || 0) + 1; });
+
+      const container = $('#projectFilters');
+      container.innerHTML = '';
+
+      const allChip = document.createElement('button');
+      allChip.className = `chip ${currentFilter === 'ALL' ? 'active' : ''}`;
+      allChip.innerHTML = `All <span class="count">${DATA.filter(r => !r.excluded).length}</span>`;
+      allChip.onclick = () => { currentFilter = 'ALL'; renderAll(); };
+      container.appendChild(allChip);
+
+      projects.forEach(p => {
+        const chip = document.createElement('button');
+        chip.className = `chip ${currentFilter === p ? 'active' : ''}`;
+        const displayName = getDisplayTitle(p);
+        const shortName = displayName.length > 20 ? displayName.substring(0, 17) + '...' : displayName;
+        chip.innerHTML = `${shortName} <span class="count">${counts[p] || 0}</span>`;
+        chip.title = displayName;
+        chip.onclick = () => { currentFilter = p; renderAll(); };
+        container.appendChild(chip);
+      });
+    };
+
+    const destroyCharts = () => { chartRefs.forEach(c => { try { c.destroy(); } catch(e) {} }); chartRefs = []; };
+
+    const renderCards = () => {
+      destroyCharts();
+      const container = $('#cardsGrid');
+      container.innerHTML = '';
+
+      const projects = {};
+      DATA.forEach(r => {
+        if (r.excluded) return;
+        if (!projects[r.subproject]) projects[r.subproject] = { fp: 0, ac: 0, va: 0 };
+        projects[r.subproject].fp += r.forecastPrev;
+        projects[r.subproject].ac += r.actual;
+        projects[r.subproject].va += r.variance;
+      });
+
+      const overall = Object.values(projects).reduce((acc, p) => ({
+        fp: acc.fp + p.fp, ac: acc.ac + p.ac, va: acc.va + p.va
+      }), { fp: 0, ac: 0, va: 0 });
+
+      createChartCard(container, '🎯 All Projects', overall, null);
+
+      Object.keys(projects).sort().forEach(name => {
+        if (currentFilter !== 'ALL' && name !== currentFilter) return;
+        createChartCard(container, getDisplayTitle(name), projects[name], name);
+      });
+    };
+
+    const createChartCard = (container, title, totals, originalName) => {
+      const card = document.createElement('div');
+      card.className = 'chart-card';
+      
+      const pct = totals.fp ? ((totals.va / totals.fp) * 100) : 0;
+      const pctClass = pct >= 0 ? 'positive' : 'negative';
+      const isEditable = originalName !== null;
+      
+      card.innerHTML = `
+        <div class="chart-card-header">
+          <h3 ${isEditable ? `data-project="${originalName}"` : ''}>${title}${isEditable ? '<span class="edit-hint">✏️</span>' : ''}</h3>
+        </div>
+        <div class="kpis">Forecast: ${fmt(totals.fp)} · Actual: ${fmt(totals.ac)}</div>
+        <div class="chart-container">
+          <div class="variance-badge ${pctClass}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</div>
+          <canvas></canvas>
+        </div>
+      `;
+      
+      container.appendChild(card);
+      if (isEditable) card.querySelector('h3').addEventListener('click', () => openEditModal(originalName));
+      
+      const ctx = card.querySelector('canvas').getContext('2d');
+      const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Forecast', 'Actual'],
+          datasets: [{
+            data: [totals.fp, totals.ac],
+            backgroundColor: ['rgba(99, 102, 241, 0.7)', 'rgba(16, 185, 129, 0.7)'],
+            borderColor: ['#6366f1', '#10b981'],
+            borderWidth: 2,
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 600 },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: isDarkMode ? '#94a3b8' : '#64748b', font: { size: 10 } } },
+            y: { grid: { color: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }, ticks: { color: isDarkMode ? '#94a3b8' : '#64748b', font: { size: 10 }, callback: v => fmtCompact(v) } }
+          }
+        }
+      });
+      chartRefs.push(chart);
+    };
+
+    // ============ EDIT MODALS ============
+    const openEditModal = (originalName) => {
+      editingProject = originalName;
+      $('#originalName').textContent = originalName;
+      $('#newTitleInput').value = projectTitles[originalName] || '';
+      $('#editModal').classList.add('show');
+      setTimeout(() => $('#newTitleInput').focus(), 100);
+    };
+
+    const closeEditModal = () => { $('#editModal').classList.remove('show'); editingProject = null; };
+
+    $('#cancelEdit').onclick = closeEditModal;
+    $('#resetTitle').onclick = () => { if (editingProject) { delete projectTitles[editingProject]; toast('Reset'); closeEditModal(); renderAll(); autoSave(); } };
+    $('#saveTitle').onclick = () => {
+      if (editingProject) {
+        const val = $('#newTitleInput').value.trim();
+        if (val) projectTitles[editingProject] = val;
+        else delete projectTitles[editingProject];
+        toast('Saved!'); closeEditModal(); renderAll(); autoSave();
+      }
+    };
+    $('#newTitleInput').onkeydown = (e) => { if (e.key === 'Enter') $('#saveTitle').click(); if (e.key === 'Escape') closeEditModal(); };
+    $('#editModal').onclick = (e) => { if (e.target === $('#editModal')) closeEditModal(); };
+
+    // Note Modal
+    const openNoteModal = (idx) => {
+      editingNoteIdx = idx;
+      $('#noteInput').value = DATA[idx].note || '';
+      $('#noteModal').classList.add('show');
+      setTimeout(() => $('#noteInput').focus(), 100);
+    };
+
+    const closeNoteModal = () => { $('#noteModal').classList.remove('show'); editingNoteIdx = null; };
+
+    $('#cancelNote').onclick = closeNoteModal;
+    $('#clearNote').onclick = () => { if (editingNoteIdx !== null) { DATA[editingNoteIdx].note = ''; toast('Note cleared'); closeNoteModal(); renderAll(); autoSave(); } };
+    $('#saveNote').onclick = () => {
+      if (editingNoteIdx !== null) {
+        DATA[editingNoteIdx].note = $('#noteInput').value.trim();
+        toast('Note saved!'); closeNoteModal(); renderAll(); autoSave();
+      }
+    };
+    $('#noteModal').onclick = (e) => { if (e.target === $('#noteModal')) closeNoteModal(); };
+
+    // ============ MASTER SETTINGS ============
+    const MASTER_SETTINGS_KEY = 'spendReviewMasterSettings';
+    
+    // Default column patterns for auto-detection
+    var defaultColumnPatterns = {
+      project: 'subproject,project name,project,sub-project',
+      po: 'po#,po number,po,purchase order',
+      vendor: 'vendor,supplier,vendor name',
+      wbs: 'wbs,category,wbs category,cost category',
+      pr: 'pr name,pr,purchase request,pr description',
+      lineItem: 'line item,item,line,description,line item description',
+      actual: 'actual,actual spend,actuals,spent,actual cost',
+      forecast: 'forecast,forecasted,forecast prev,projected,budget',
+      variance: 'variance,var,difference,delta',
+      headerPatterns: 'subproject,project,vendor,po#,actual,forecast'
+    };
+    
+    // Default column display names
+    var defaultColumnDisplayNames = {
+      project: 'Project',
+      po: 'PO #',
+      vendor: 'Vendor',
+      wbs: 'WBS',
+      pr: 'PR Name',
+      lineItem: 'Line Item',
+      actual: 'Actual',
+      forecast: 'Forecast (Prev)',
+      forecastNext: 'Forecast (Next)',
+      variance: 'Variance',
+      varPct: 'Var %'
+    };
+    
+    // Default chart settings
+    var defaultChartSettings = {
+      groupByField: 'subproject',
+      valueField: 'actual',
+      showVariance: true
+    };
+    
+    // Default AC/Non-AC settings
+    var defaultAcSettings = {
+      acLabel: 'AC',
+      nonAcLabel: 'Non-AC',
+      detectionField: 'manual',
+      acPatterns: 'allowance,contingency,ac,change order',
+      defaultValue: 'nonac',
+      showInStats: true
+    };
+    
+    var masterSettings = {
+      // General
+      varianceThreshold: 10,
+      autoSave: true,
+      rememberView: true,
+      // Column patterns
+      columnPatterns: JSON.parse(JSON.stringify(defaultColumnPatterns)),
+      // Column display names
+      columnDisplayNames: JSON.parse(JSON.stringify(defaultColumnDisplayNames)),
+      // Chart settings
+      chartSettings: JSON.parse(JSON.stringify(defaultChartSettings)),
+      // AC/Non-AC settings
+      acSettings: JSON.parse(JSON.stringify(defaultAcSettings)),
+      // Display
+      defaultTheme: 'light',
+      compactMode: false,
+      showLineNumbers: true,
+      defaultSections: {
+        insights: true,
+        progress: true,
+        kpis: true,
+        filters: true,
+        charts: true,
+        table: true
+      },
+      // Export
+      companyName: '',
+      reportPrefix: '',
+      exportCharts: false,
+      exportHidden: true
+    };
+    
+    // Load master settings
+    var loadMasterSettings = function() {
+      try {
+        var saved = localStorage.getItem(MASTER_SETTINGS_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          // Deep merge
+          for (var key in parsed) {
+            if (parsed.hasOwnProperty(key)) {
+              if (typeof parsed[key] === 'object' && !Array.isArray(parsed[key])) {
+                masterSettings[key] = Object.assign({}, masterSettings[key], parsed[key]);
+              } else {
+                masterSettings[key] = parsed[key];
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Error loading master settings:', e);
+      }
+      
+      // Apply to existing settings object
+      settings.varianceThreshold = masterSettings.varianceThreshold;
+      settings.autoSave = masterSettings.autoSave;
+    };
+    
+    // Save master settings
+    var saveMasterSettings = function() {
+      try {
+        localStorage.setItem(MASTER_SETTINGS_KEY, JSON.stringify(masterSettings));
+      } catch (e) {
+        console.error('Error saving master settings:', e);
+      }
+    };
+    
+    // Populate settings modal with current values
+    var populateSettingsModal = function() {
+      // General
+      $('#thresholdInput').value = masterSettings.varianceThreshold;
+      $('#autoSaveToggle').checked = masterSettings.autoSave;
+      $('#rememberViewToggle').checked = masterSettings.rememberView;
+      
+      // Column display names
+      var dn = masterSettings.columnDisplayNames || defaultColumnDisplayNames;
+      $('#displayProject').value = dn.project || 'Project';
+      $('#displayPO').value = dn.po || 'PO #';
+      $('#displayVendor').value = dn.vendor || 'Vendor';
+      $('#displayWBS').value = dn.wbs || 'WBS';
+      $('#displayPR').value = dn.pr || 'PR Name';
+      $('#displayLineItem').value = dn.lineItem || 'Line Item';
+      $('#displayActual').value = dn.actual || 'Actual';
+      $('#displayForecast').value = dn.forecast || 'Forecast (Prev)';
+      $('#displayForecastNext').value = dn.forecastNext || 'Forecast (Next)';
+      $('#displayVariance').value = dn.variance || 'Variance';
+      $('#displayVarPct').value = dn.varPct || 'Var %';
+      
+      // Column patterns
+      $('#patternProject').value = masterSettings.columnPatterns.project;
+      $('#patternPO').value = masterSettings.columnPatterns.po;
+      $('#patternVendor').value = masterSettings.columnPatterns.vendor;
+      $('#patternWBS').value = masterSettings.columnPatterns.wbs;
+      $('#patternPR').value = masterSettings.columnPatterns.pr;
+      $('#patternLineItem').value = masterSettings.columnPatterns.lineItem;
+      $('#patternActual').value = masterSettings.columnPatterns.actual;
+      $('#patternForecast').value = masterSettings.columnPatterns.forecast;
+      $('#patternVariance').value = masterSettings.columnPatterns.variance;
+      $('#patternHeaders').value = masterSettings.columnPatterns.headerPatterns;
+      
+      // Chart settings
+      var cs = masterSettings.chartSettings || defaultChartSettings;
+      $('#chartGroupByField').value = cs.groupByField || 'subproject';
+      $('#chartValueField').value = cs.valueField || 'actual';
+      $('#chartShowVariance').checked = cs.showVariance !== false;
+      
+      // AC/Non-AC settings
+      var ac = masterSettings.acSettings || defaultAcSettings;
+      $('#acLabel').value = ac.acLabel || 'AC';
+      $('#nonAcLabel').value = ac.nonAcLabel || 'Non-AC';
+      $('#acDetectionField').value = ac.detectionField || 'manual';
+      $('#acPatterns').value = ac.acPatterns || 'allowance,contingency,ac,change order';
+      $('#acDefaultValue').value = ac.defaultValue || 'nonac';
+      $('#showAcInStats').checked = ac.showInStats !== false;
+      
+      // Display
+      $('#defaultThemeSelect').value = masterSettings.defaultTheme;
+      $('#compactModeToggle').checked = masterSettings.compactMode;
+      $('#showLineNumbersToggle').checked = masterSettings.showLineNumbers;
+      $('#defaultShowInsights').checked = masterSettings.defaultSections.insights;
+      $('#defaultShowProgress').checked = masterSettings.defaultSections.progress;
+      $('#defaultShowKPIs').checked = masterSettings.defaultSections.kpis;
+      $('#defaultShowFilters').checked = masterSettings.defaultSections.filters;
+      $('#defaultShowCharts').checked = masterSettings.defaultSections.charts;
+      $('#defaultShowTable').checked = masterSettings.defaultSections.table;
+      
+      // Export
+      $('#companyNameInput').value = masterSettings.companyName;
+      $('#reportPrefixInput').value = masterSettings.reportPrefix;
+      $('#exportChartsToggle').checked = masterSettings.exportCharts;
+      $('#exportHiddenToggle').checked = masterSettings.exportHidden;
+    };
+    
+    // Save settings from modal
+    var saveSettingsFromModal = function() {
+      // General
+      masterSettings.varianceThreshold = parseInt($('#thresholdInput').value) || 10;
+      masterSettings.autoSave = $('#autoSaveToggle').checked;
+      masterSettings.rememberView = $('#rememberViewToggle').checked;
+      
+      // Column display names
+      if (!masterSettings.columnDisplayNames) masterSettings.columnDisplayNames = {};
+      masterSettings.columnDisplayNames.project = $('#displayProject').value || 'Project';
+      masterSettings.columnDisplayNames.po = $('#displayPO').value || 'PO #';
+      masterSettings.columnDisplayNames.vendor = $('#displayVendor').value || 'Vendor';
+      masterSettings.columnDisplayNames.wbs = $('#displayWBS').value || 'WBS';
+      masterSettings.columnDisplayNames.pr = $('#displayPR').value || 'PR Name';
+      masterSettings.columnDisplayNames.lineItem = $('#displayLineItem').value || 'Line Item';
+      masterSettings.columnDisplayNames.actual = $('#displayActual').value || 'Actual';
+      masterSettings.columnDisplayNames.forecast = $('#displayForecast').value || 'Forecast (Prev)';
+      masterSettings.columnDisplayNames.forecastNext = $('#displayForecastNext').value || 'Forecast (Next)';
+      masterSettings.columnDisplayNames.variance = $('#displayVariance').value || 'Variance';
+      masterSettings.columnDisplayNames.varPct = $('#displayVarPct').value || 'Var %';
+      
+      // Column patterns
+      masterSettings.columnPatterns.project = $('#patternProject').value;
+      masterSettings.columnPatterns.po = $('#patternPO').value;
+      masterSettings.columnPatterns.vendor = $('#patternVendor').value;
+      masterSettings.columnPatterns.wbs = $('#patternWBS').value;
+      masterSettings.columnPatterns.pr = $('#patternPR').value;
+      masterSettings.columnPatterns.lineItem = $('#patternLineItem').value;
+      masterSettings.columnPatterns.actual = $('#patternActual').value;
+      masterSettings.columnPatterns.forecast = $('#patternForecast').value;
+      masterSettings.columnPatterns.variance = $('#patternVariance').value;
+      masterSettings.columnPatterns.headerPatterns = $('#patternHeaders').value;
+      
+      // Chart settings
+      if (!masterSettings.chartSettings) masterSettings.chartSettings = {};
+      masterSettings.chartSettings.groupByField = $('#chartGroupByField').value;
+      masterSettings.chartSettings.valueField = $('#chartValueField').value;
+      masterSettings.chartSettings.showVariance = $('#chartShowVariance').checked;
+      
+      // AC/Non-AC settings
+      if (!masterSettings.acSettings) masterSettings.acSettings = {};
+      masterSettings.acSettings.acLabel = $('#acLabel').value || 'AC';
+      masterSettings.acSettings.nonAcLabel = $('#nonAcLabel').value || 'Non-AC';
+      masterSettings.acSettings.detectionField = $('#acDetectionField').value;
+      masterSettings.acSettings.acPatterns = $('#acPatterns').value;
+      masterSettings.acSettings.defaultValue = $('#acDefaultValue').value;
+      masterSettings.acSettings.showInStats = $('#showAcInStats').checked;
+      
+      // Display
+      masterSettings.defaultTheme = $('#defaultThemeSelect').value;
+      masterSettings.compactMode = $('#compactModeToggle').checked;
+      masterSettings.showLineNumbers = $('#showLineNumbersToggle').checked;
+      masterSettings.defaultSections.insights = $('#defaultShowInsights').checked;
+      masterSettings.defaultSections.progress = $('#defaultShowProgress').checked;
+      masterSettings.defaultSections.kpis = $('#defaultShowKPIs').checked;
+      masterSettings.defaultSections.filters = $('#defaultShowFilters').checked;
+      masterSettings.defaultSections.charts = $('#defaultShowCharts').checked;
+      masterSettings.defaultSections.table = $('#defaultShowTable').checked;
+      
+      // Export
+      masterSettings.companyName = $('#companyNameInput').value;
+      masterSettings.reportPrefix = $('#reportPrefixInput').value;
+      masterSettings.exportCharts = $('#exportChartsToggle').checked;
+      masterSettings.exportHidden = $('#exportHiddenToggle').checked;
+      
+      // Apply to existing settings
+      settings.varianceThreshold = masterSettings.varianceThreshold;
+      settings.autoSave = masterSettings.autoSave;
+      
+      // Update column labels dynamically
+      applyColumnDisplayNames();
+      
+      saveMasterSettings();
+    };
+    
+    // Apply column display names to COLUMNS array
+    var applyColumnDisplayNames = function() {
+      var dn = masterSettings.columnDisplayNames || defaultColumnDisplayNames;
+      // Map internal column keys to COLUMNS array indices
+      // COLUMNS: [0]=select, [1]=action, [2]=subproject, [3]=po, [4]=vendor, [5]=wbs, [6]=pr, [7]=lineItem, [8]=forecastPrev, [9]=actual, [10]=variance, [11]=forecastEntry, [12]=forecastNext
+      if (COLUMNS[2]) COLUMNS[2].label = dn.project || 'Project';
+      if (COLUMNS[3]) COLUMNS[3].label = dn.po || 'PO #';
+      if (COLUMNS[4]) COLUMNS[4].label = dn.vendor || 'Vendor';
+      if (COLUMNS[5]) COLUMNS[5].label = dn.wbs || 'WBS';
+      if (COLUMNS[6]) COLUMNS[6].label = dn.pr || 'PR Name';
+      if (COLUMNS[7]) COLUMNS[7].label = dn.lineItem || 'Line Item';
+      if (COLUMNS[8]) COLUMNS[8].label = dn.forecast || 'Forecast (Prev)';
+      if (COLUMNS[9]) COLUMNS[9].label = dn.actual || 'Actual';
+      if (COLUMNS[10]) COLUMNS[10].label = dn.variance || 'Variance';
+      if (COLUMNS[12]) COLUMNS[12].label = dn.forecastNext || 'Forecast (Next)';
+    };
+    
+    // Settings tab switching
+    (function() {
+      var tabs = $$('.settings-tab');
+      var panels = $$('.settings-panel');
+      
+      for (var i = 0; i < tabs.length; i++) {
+        (function(tab) {
+          tab.addEventListener('click', function() {
+            var targetTab = tab.getAttribute('data-tab');
+            
+            // Update active tab
+            for (var j = 0; j < tabs.length; j++) {
+              tabs[j].classList.remove('active');
+            }
+            tab.classList.add('active');
+            
+            // Update active panel
+            for (var k = 0; k < panels.length; k++) {
+              panels[k].classList.remove('active');
+            }
+            var targetPanel = $('#settings' + targetTab.charAt(0).toUpperCase() + targetTab.slice(1));
+            if (targetPanel) targetPanel.classList.add('active');
+          });
+        })(tabs[i]);
+      }
+    })();
+    
+    // Settings Modal handlers
+    $('#settingsBtn').onclick = function() {
+      populateSettingsModal();
+      // Reset to first tab
+      $$('.settings-tab').forEach(function(t) { t.classList.remove('active'); });
+      $$('.settings-panel').forEach(function(p) { p.classList.remove('active'); });
+      $('.settings-tab').classList.add('active');
+      $('#settingsGeneral').classList.add('active');
+      $('#settingsModal').classList.add('show');
+    };
+    
+    $('#cancelSettings').onclick = function() {
+      $('#settingsModal').classList.remove('show');
+    };
+    
+    $('#saveSettings').onclick = function() {
+      saveSettingsFromModal();
+      $('#settingsModal').classList.remove('show');
+      toast('Settings saved!', 'success');
+      renderAll();
+      autoSave();
+    };
+    
+    // Reusable function to reset all settings to defaults
+    var resetAllSettingsToDefaults = function() {
+      masterSettings.columnPatterns = JSON.parse(JSON.stringify(defaultColumnPatterns));
+      masterSettings.columnDisplayNames = JSON.parse(JSON.stringify(defaultColumnDisplayNames));
+      masterSettings.chartSettings = JSON.parse(JSON.stringify(defaultChartSettings));
+      masterSettings.acSettings = JSON.parse(JSON.stringify(defaultAcSettings));
+      masterSettings.varianceThreshold = 10;
+      masterSettings.autoSave = true;
+      masterSettings.rememberView = true;
+      masterSettings.defaultTheme = 'light';
+      masterSettings.compactMode = false;
+      masterSettings.showLineNumbers = true;
+      masterSettings.defaultSections = { insights: true, progress: true, kpis: true, filters: true, charts: true, table: true };
+      masterSettings.companyName = '';
+      masterSettings.reportPrefix = '';
+      masterSettings.exportCharts = false;
+      masterSettings.exportHidden = true;
+      
+      // Apply column display names
+      applyColumnDisplayNames();
+      
+      // Save to localStorage
+      saveMasterSettings();
+      
+      // Apply to settings object
+      settings.varianceThreshold = masterSettings.varianceThreshold;
+      settings.autoSave = masterSettings.autoSave;
+      
+      populateSettingsModal();
+      toast('All settings reset to defaults!', 'success');
+      
+      // Re-render if data is loaded
+      if (DATA.length > 0) {
+        renderColumnToggles();
+        renderAll();
+      }
+    };
+    
+    // Reset to defaults buttons (both top and bottom)
+    (function() {
+      var resetBtns = [
+        $('#resetSettingsBtn'),
+        $('#restoreDefaultsTopBtn')
+      ];
+      
+      resetBtns.forEach(function(btn) {
+        if (btn) {
+          btn.addEventListener('click', function() {
+            if (confirm('Reset ALL settings to defaults?\n\nThis will restore:\n• Column display names\n• Auto-detection patterns\n• Chart settings\n• AC/Non-AC settings\n• Display preferences\n• Export settings\n\nThis cannot be undone.')) {
+              resetAllSettingsToDefaults();
+            }
+          });
+        }
+      });
+    })();
+    
+    // Export configured template button
+    (function() {
+      var exportTemplateBtn = $('#exportTemplateBtn');
+      if (exportTemplateBtn) {
+        exportTemplateBtn.addEventListener('click', function() {
+          try {
+            // First save current settings from modal
+            saveSettingsFromModal();
+            
+            var includeData = $('#exportWithDataToggle').checked;
+            var templateName = $('#templateNameInput').value || 'spend_review_tool_configured';
+            
+            // Create a copy of the current document
+            var parser = new DOMParser();
+            var doc = parser.parseFromString('<!DOCTYPE html>' + document.documentElement.outerHTML, 'text/html');
+            
+            // Build the embedded settings object
+            var embeddedSettings = {
+              masterSettings: masterSettings,
+              projectTitles: includeData ? projectTitles : {},
+              settings: settings
+            };
+            
+            // Include data if requested
+            if (includeData && DATA.length > 0) {
+              embeddedSettings.data = DATA;
+            }
+            
+            // Find or create the EMBEDDED_STATE script
+            var stateScript = doc.getElementById('EMBEDDED_STATE');
+            if (stateScript) {
+              stateScript.textContent = JSON.stringify(embeddedSettings);
+            }
+            
+            // Find or create the EMBEDDED_MASTER_SETTINGS script
+            var masterScript = doc.getElementById('EMBEDDED_MASTER_SETTINGS');
+            if (!masterScript) {
+              masterScript = doc.createElement('script');
+              masterScript.id = 'EMBEDDED_MASTER_SETTINGS';
+              masterScript.type = 'application/json';
+              var head = doc.querySelector('head');
+              if (head) {
+                head.appendChild(masterScript);
+              }
+            }
+            masterScript.textContent = JSON.stringify(masterSettings);
+            
+            // Clean up UI state elements
+            doc.querySelectorAll('.confetti, .toast.show, .undo-toast.show').forEach(function(el) { el.remove(); });
+            var loadingOverlay = doc.querySelector('.loading-overlay');
+            if (loadingOverlay) loadingOverlay.classList.remove('show');
+            doc.querySelectorAll('.modal-overlay').forEach(function(el) { el.classList.remove('show'); });
+            
+            // Reset data display if not including data
+            if (!includeData) {
+              var emptyState = doc.getElementById('emptyState');
+              if (emptyState) emptyState.style.display = 'block';
+              
+              // Hide data sections
+              var sections = ['insightsSection', 'progressWrapper', 'statsWrapper', 'filtersWrapper', 'chartsWrapper', 'tableWrapper'];
+              sections.forEach(function(id) {
+                var el = doc.getElementById(id);
+                if (el) el.style.display = 'none';
+              });
+            }
+            
+            // Create and download the file
+            var blob = new Blob(['<!DOCTYPE html>\n' + doc.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = templateName + '.html';
+            a.click();
+            URL.revokeObjectURL(a.href);
+            
+            toast('Template exported with settings!', 'success');
+            $('#settingsModal').classList.remove('show');
+            
+          } catch (err) {
+            console.error('Error exporting template:', err);
+            toast('Error exporting template: ' + err.message, 'error');
+          }
+        });
+      }
+    })();
+    
+    $('#settingsModal').onclick = function(e) {
+      if (e.target === $('#settingsModal')) $('#settingsModal').classList.remove('show');
+    };
+    
+    // Load master settings on init (check for embedded settings first)
+    (function() {
+      // Check for embedded master settings
+      var embeddedMaster = document.getElementById('EMBEDDED_MASTER_SETTINGS');
+      if (embeddedMaster && embeddedMaster.textContent) {
+        try {
+          var embedded = JSON.parse(embeddedMaster.textContent);
+          if (embedded && typeof embedded === 'object') {
+            // Merge embedded settings into masterSettings
+            for (var key in embedded) {
+              if (embedded.hasOwnProperty(key)) {
+                if (typeof embedded[key] === 'object' && !Array.isArray(embedded[key])) {
+                  masterSettings[key] = Object.assign({}, masterSettings[key], embedded[key]);
+                } else {
+                  masterSettings[key] = embedded[key];
+                }
+              }
+            }
+            // Apply to settings object
+            settings.varianceThreshold = masterSettings.varianceThreshold;
+            settings.autoSave = masterSettings.autoSave;
+            console.log('Loaded embedded master settings');
+          }
+        } catch (e) {
+          console.error('Error parsing embedded master settings:', e);
+        }
+      }
+      
+      // Then load from localStorage (which may override embedded)
+      loadMasterSettings();
+      
+      // Apply column display names from master settings
+      applyColumnDisplayNames();
+    })();
+
+    // ============ TABLE ============
+    const renderColumnToggles = () => {
+      const container = $('#columnToggles');
+      container.innerHTML = '';
+      COLUMNS.forEach((col, i) => {
+        const toggle = document.createElement('label');
+        toggle.className = `column-toggle ${visibleCols.has(i) ? 'active' : ''}`;
+        toggle.innerHTML = `<input type="checkbox" ${visibleCols.has(i) ? 'checked' : ''} data-col="${i}"> ${col.label}`;
+        toggle.querySelector('input').onchange = (e) => {
+          if (e.target.checked) visibleCols.add(i); else visibleCols.delete(i);
+          toggle.classList.toggle('active', e.target.checked);
+          renderTable();
+        };
+        container.appendChild(toggle);
+      });
+    };
+
+    const renderTable = () => {
+      const thead = $('#dataTable thead');
+      const tbody = $('#dataTable tbody');
+      
+      thead.innerHTML = '<tr>' + COLUMNS.map((col, i) => {
+        if (!visibleCols.has(i)) return '';
+        const sortIcon = sortCol === i ? (sortDir === 'asc' ? '↑' : '↓') : '↕';
+        const sortedClass = sortCol === i ? 'sorted' : '';
+        return `<th class="${sortedClass}" data-col="${i}">${col.label}${col.sortable ? ` <span class="sort-icon">${sortIcon}</span>` : ''}</th>`;
+      }).join('') + '</tr>';
+      
+      let displayData = DATA.map((r, i) => ({ ...r, _idx: i }));
+      
+      if (sortCol !== null && COLUMNS[sortCol].sortable) {
+        const key = COLUMNS[sortCol].key;
+        displayData.sort((a, b) => {
+          let va = a[key], vb = b[key];
+          if (typeof va === 'number') return sortDir === 'asc' ? va - vb : vb - va;
+          return sortDir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+        });
+      }
+      
+      const threshold = settings.varianceThreshold / 100;
+      const s = searchTerm.toLowerCase();
+      const fragment = document.createDocumentFragment();
+      let visibleCount = 0;
+      
+      displayData.forEach((row) => {
+        // Apply filters
+        if (quickFilter === 'ac' && !row.isAC) return;
+        if (quickFilter === 'non-ac' && row.isAC) return;
+        if (quickFilter === 'over-budget' && !(row.variance > row.forecastPrev * threshold)) return;
+        if (quickFilter === 'under-budget' && !(row.variance < -row.forecastPrev * threshold)) return;
+        if (quickFilter === 'flagged' && !row.flagged) return;
+        if (quickFilter === 'has-changes' && row.forecastNext === 0 && !row.excluded) return;
+        if (quickFilter === 'has-notes' && !row.note) return;
+        if (quickFilter === 'all' && row.excluded) return;
+        
+        if (currentFilter !== 'ALL' && row.subproject !== currentFilter) return;
+        if (searchTerm && ![row.subproject, row.po, row.vendor, row.pr, row.wbs].some(v => (v || '').toLowerCase().includes(s))) return;
+        
+        visibleCount++;
+        const tr = document.createElement('tr');
+        tr.dataset.idx = row._idx;
+        
+        let classes = [];
+        if (row.excluded) classes.push('excluded');
+        if (row.flagged) classes.push('flagged');
+        if (selectedRows.has(row._idx)) classes.push('selected');
+        if (row.note) classes.push('has-note');
+        if (row.variance > row.forecastPrev * threshold) classes.push('over-budget');
+        if (!row.isAC) classes.push('non-ac');
+        tr.className = classes.join(' ');
+        
+        const cells = [
+          `<td><input type="checkbox" class="row-checkbox" ${selectedRows.has(row._idx) ? 'checked' : ''} data-action="select"></td>`,
+          `<td class="cell-actions">
+            <button class="btn-tiny ${row.excluded ? 'btn-show' : 'btn-hide'}" data-action="toggle">${row.excluded ? '👁' : '🙈'}</button>
+            <button class="btn-tiny btn-flag ${row.flagged ? 'flagged' : ''}" data-action="flag">⭐</button>
+            <button class="btn-tiny btn-ac ${row.isAC ? 'is-ac' : 'is-non-ac'}" data-action="toggle-ac" title="${row.isAC ? 'AC (click to change)' : 'Non-AC (click to change)'}">${row.isAC ? '🔵' : '⚪'}</button>
+            <button class="btn-tiny btn-ghost" data-action="note" title="Add note">📝</button>
+          </td>`,
+          `<td>${row.note ? '<span class="note-indicator">📝<div class="note-tooltip">' + row.note + '</div></span> ' : ''}${getDisplayTitle(row.subproject)}</td>`,
+          `<td>${row.po}</td>`,
+          `<td>${row.vendor}</td>`,
+          `<td>${row.wbs}</td>`,
+          `<td>${row.pr}</td>`,
+          `<td>${row.lineItem}</td>`,
+          `<td class="money">${fmt(row.forecastPrev)}</td>`,
+          `<td class="money">${fmt(row.actual)}</td>`,
+          `<td class="money ${row.variance >= 0 ? 'positive' : 'negative'}">${fmt(row.variance)}</td>`,
+          `<td>
+            <div class="forecast-input-group">
+              <input type="number" class="forecast-input" step="0.01" value="${row.forecastNext || 0}" data-action="input">
+              <button class="btn-set" data-action="set">Set</button>
+            </div>
+            <div class="quick-set-btns">
+              <button class="quick-set-btn" data-action="copy-actual" title="Copy Actual">A</button>
+              <button class="quick-set-btn" data-action="copy-prev" title="Copy Forecast Prev">P</button>
+            </div>
+          </td>`,
+          `<td class="money" style="${row.forecastNext ? 'color: var(--accent); font-weight: 600;' : ''}">${fmt(row.forecastNext)}</td>`
+        ];
+        
+        tr.innerHTML = cells.filter((_, i) => visibleCols.has(i)).join('');
+        fragment.appendChild(tr);
+      });
+      
+      tbody.innerHTML = '';
+      tbody.appendChild(fragment);
+      $('#rowCount').textContent = `(${visibleCount} of ${DATA.length})`;
+      
+      // Show empty state message if no items match filter
+      if (visibleCount === 0 && DATA.length > 0) {
+        const emptyRow = document.createElement('tr');
+        let message = 'No items match the current filter.';
+        if (quickFilter === 'non-ac') message = 'No Non-AC items yet. Click the 🔵 button on any row to mark it as Non-AC.';
+        if (quickFilter === 'flagged') message = 'No flagged items. Click ⭐ on any row to flag it.';
+        if (quickFilter === 'has-notes') message = 'No items with notes. Click 📝 on any row to add a note.';
+        if (quickFilter === 'has-changes') message = 'No changes made yet. Set Forecast Next values to see them here.';
+        emptyRow.innerHTML = `<td colspan="13" style="text-align: center; padding: 40px; color: var(--text-muted); font-style: italic;">${message}</td>`;
+        tbody.appendChild(emptyRow);
+      }
+    };
+
+    const updateBulkActionsBar = () => {
+      const bar = $('#bulkActions');
+      if (selectedRows.size > 0) {
+        bar.classList.add('show');
+        $('#selectedCount').textContent = selectedRows.size;
+      } else {
+        bar.classList.remove('show');
+      }
+    };
+
+    // ============ EVENT HANDLERS ============
+    
+    // Quick filters
+    $('#quickFilters').addEventListener('click', (e) => {
+      const filter = e.target.closest('.quick-filter');
+      if (!filter) return;
+      quickFilter = filter.dataset.filter;
+      $$('.quick-filter').forEach(f => f.classList.remove('active'));
+      filter.classList.add('active');
+      renderAll();
+    });
+
+    // Table header sort
+    $('#dataTable thead').addEventListener('click', (e) => {
+      const th = e.target.closest('th');
+      if (!th) return;
+      const col = parseInt(th.dataset.col);
+      if (!COLUMNS[col] || !COLUMNS[col].sortable) return;
+      if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortCol = col; sortDir = 'asc'; }
+      renderTable();
+    });
+
+    // Table body actions
+    $('#dataTable tbody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      
+      const tr = btn.closest('tr');
+      const idx = parseInt(tr.dataset.idx);
+      const action = btn.dataset.action;
+      
+      if (action === 'select') {
+        if (btn.checked) selectedRows.add(idx);
+        else selectedRows.delete(idx);
+        tr.classList.toggle('selected', btn.checked);
+        updateBulkActionsBar();
+      } else if (action === 'toggle') {
+        saveUndo('exclude', { idx, oldValue: DATA[idx].excluded });
+        DATA[idx].excluded = !DATA[idx].excluded;
+        showUndoToast(DATA[idx].excluded ? 'Item hidden' : 'Item shown');
+        renderAll(); autoSave();
+      } else if (action === 'flag') {
+        saveUndo('flag', { idx, oldValue: DATA[idx].flagged });
+        DATA[idx].flagged = !DATA[idx].flagged;
+        renderAll(); autoSave();
+      } else if (action === 'toggle-ac') {
+        saveUndo('toggleAC', { idx, oldValue: DATA[idx].isAC });
+        DATA[idx].isAC = !DATA[idx].isAC;
+        showUndoToast(DATA[idx].isAC ? 'Set to AC' : 'Set to Non-AC');
+        renderAll(); autoSave();
+      } else if (action === 'note') {
+        openNoteModal(idx);
+      } else if (action === 'set') {
+        const input = tr.querySelector('.forecast-input');
+        const newVal = parseMoney(input.value);
+        saveUndo('forecastChange', { idx, oldValue: DATA[idx].forecastNext });
+        DATA[idx].forecastNext = newVal;
+        showUndoToast('Forecast updated');
+        renderAll(); autoSave();
+      } else if (action === 'copy-actual') {
+        saveUndo('forecastChange', { idx, oldValue: DATA[idx].forecastNext });
+        DATA[idx].forecastNext = DATA[idx].actual;
+        showUndoToast('Copied Actual to Forecast');
+        renderAll(); autoSave();
+      } else if (action === 'copy-prev') {
+        saveUndo('forecastChange', { idx, oldValue: DATA[idx].forecastNext });
+        DATA[idx].forecastNext = DATA[idx].forecastPrev;
+        showUndoToast('Copied Forecast Prev');
+        renderAll(); autoSave();
+      }
+    });
+
+    // Bulk actions
+    $('#selectAllBtn').onclick = () => {
+      const visible = [];
+      $$('#dataTable tbody tr').forEach(tr => visible.push(parseInt(tr.dataset.idx)));
+      if (selectedRows.size === visible.length) {
+        selectedRows.clear();
+      } else {
+        visible.forEach(i => selectedRows.add(i));
+      }
+      renderTable();
+      updateBulkActionsBar();
+    };
+
+    $('#bulkClearSelection').onclick = () => {
+      selectedRows.clear();
+      renderTable();
+      updateBulkActionsBar();
+    };
+
+    $('#bulkFlag').onclick = () => {
+      const changes = [];
+      selectedRows.forEach(idx => {
+        changes.push({ idx, field: 'flagged', oldValue: DATA[idx].flagged });
+        DATA[idx].flagged = true;
+      });
+      saveUndo('bulk', { changes });
+      selectedRows.clear();
+      showUndoToast(`${changes.length} items flagged`);
+      renderAll(); autoSave();
+    };
+
+    $('#bulkHide').onclick = () => {
+      const changes = [];
+      selectedRows.forEach(idx => {
+        changes.push({ idx, field: 'excluded', oldValue: DATA[idx].excluded });
+        DATA[idx].excluded = true;
+      });
+      saveUndo('bulk', { changes });
+      selectedRows.clear();
+      showUndoToast(`${changes.length} items hidden`);
+      renderAll(); autoSave();
+    };
+
+    $('#bulkCopyActual').onclick = () => {
+      const changes = [];
+      selectedRows.forEach(idx => {
+        changes.push({ idx, field: 'forecastNext', oldValue: DATA[idx].forecastNext });
+        DATA[idx].forecastNext = DATA[idx].actual;
+      });
+      saveUndo('bulk', { changes });
+      selectedRows.clear();
+      showUndoToast(`Copied Actual for ${changes.length} items`);
+      renderAll(); autoSave();
+    };
+
+    $('#bulkSetAC').onclick = () => {
+      const changes = [];
+      selectedRows.forEach(idx => {
+        if (!DATA[idx].isAC) {
+          changes.push({ idx, field: 'isAC', oldValue: DATA[idx].isAC });
+          DATA[idx].isAC = true;
+        }
+      });
+      saveUndo('bulk', { changes });
+      selectedRows.clear();
+      showUndoToast(`Set ${changes.length} items to AC`);
+      renderAll(); autoSave();
+    };
+
+    $('#bulkSetNonAC').onclick = () => {
+      const changes = [];
+      selectedRows.forEach(idx => {
+        if (DATA[idx].isAC) {
+          changes.push({ idx, field: 'isAC', oldValue: DATA[idx].isAC });
+          DATA[idx].isAC = false;
+        }
+      });
+      saveUndo('bulk', { changes });
+      selectedRows.clear();
+      showUndoToast(`Set ${changes.length} items to Non-AC`);
+      renderAll(); autoSave();
+    };
+
+    $('#showAllBtn').onclick = () => {
+      const changes = [];
+      DATA.forEach((r, idx) => {
+        if (r.excluded) {
+          changes.push({ idx, field: 'excluded', oldValue: true });
+          r.excluded = false;
+        }
+      });
+      if (changes.length) saveUndo('bulk', { changes });
+      showUndoToast(`${changes.length} items shown`);
+      renderAll(); autoSave();
+    };
+
+    $('#searchInput').addEventListener('input', debounce((e) => {
+      searchTerm = e.target.value;
+      renderAll();
+    }, 200));
+
+    // ============ COLLAPSIBLE SECTIONS ============
+    const COLLAPSE_PREFS_KEY = 'spendReviewCollapsePrefs';
+    var collapsedSections = {};
+
+    // Load saved collapse preferences
+    var loadCollapsePrefs = function() {
+      try {
+        var saved = localStorage.getItem(COLLAPSE_PREFS_KEY);
+        if (saved) {
+          collapsedSections = JSON.parse(saved);
+        }
+      } catch (e) {}
+    };
+
+    // Save collapse preferences
+    var saveCollapsePrefs = function() {
+      try {
+        localStorage.setItem(COLLAPSE_PREFS_KEY, JSON.stringify(collapsedSections));
+      } catch (e) {}
+    };
+
+    // Apply collapse state to all sections
+    var applyCollapseState = function() {
+      var sections = $$('.collapsible-section');
+      var hasCollapsed = false;
+      
+      for (var i = 0; i < sections.length; i++) {
+        var section = sections[i];
+        var sectionId = section.id;
+        if (collapsedSections[sectionId]) {
+          section.classList.add('collapsed');
+          hasCollapsed = true;
+        } else {
+          section.classList.remove('collapsed');
+        }
+      }
+      
+      // Update main content class for dynamic resizing
+      var mainContent = $('#mainContent');
+      if (mainContent) {
+        if (hasCollapsed) {
+          mainContent.classList.add('has-collapsed');
+        } else {
+          mainContent.classList.remove('has-collapsed');
+        }
+      }
+      
+      // Recalculate table height
+      recalculateTableHeight();
+    };
+
+    // Recalculate table container height based on available space
+    var recalculateTableHeight = function() {
+      var tableContainer = $('#tableContainer');
+      var tableWrapper = $('#tableWrapper');
+      if (!tableContainer || !tableWrapper || tableWrapper.classList.contains('collapsed')) return;
+      
+      // Get the viewport height and calculate available space
+      var viewportHeight = window.innerHeight;
+      var tableRect = tableWrapper.getBoundingClientRect();
+      var availableHeight = viewportHeight - tableRect.top - 40; // 40px padding
+      
+      // Set minimum height
+      var minHeight = 300;
+      var newHeight = Math.max(minHeight, availableHeight);
+      
+      tableContainer.style.maxHeight = newHeight + 'px';
+    };
+
+    // Toggle section collapse
+    var toggleSectionCollapse = function(sectionId) {
+      var section = $('#' + sectionId);
+      if (!section) return;
+      
+      if (collapsedSections[sectionId]) {
+        delete collapsedSections[sectionId];
+        section.classList.remove('collapsed');
+      } else {
+        collapsedSections[sectionId] = true;
+        section.classList.add('collapsed');
+      }
+      
+      saveCollapsePrefs();
+      applyCollapseState();
+    };
+
+    // Setup collapsible header click handlers
+    (function() {
+      var headers = $$('.collapsible-header');
+      for (var i = 0; i < headers.length; i++) {
+        (function(header) {
+          header.addEventListener('click', function(e) {
+            // Don't collapse if clicking on buttons
+            if (e.target.closest('.btn') || e.target.closest('button')) return;
+            
+            var section = header.closest('.collapsible-section');
+            if (section) {
+              toggleSectionCollapse(section.id);
+            }
+          });
+        })(headers[i]);
+      }
+    })();
+
+    // Initialize collapse state
+    loadCollapsePrefs();
+    
+    // Recalculate on window resize
+    window.addEventListener('resize', debounce(recalculateTableHeight, 100));
+
+    // ============ VIEW TOGGLE (Header Dropdown) ============
+    const VIEW_PREFS_KEY = 'spendReviewViewPrefs';
+    var sectionVisibility = {
+      insightsPanel: true,
+      progressSection: true,
+      statsBar: true,
+      quickFilters: true,
+      cardsSection: true,
+      tableSection: true
+    };
+
+    // Load saved preferences
+    var loadViewPrefs = function() {
+      try {
+        var saved = localStorage.getItem(VIEW_PREFS_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          for (var key in parsed) {
+            if (parsed.hasOwnProperty(key)) {
+              sectionVisibility[key] = parsed[key];
+            }
+          }
+        }
+      } catch (e) {}
+    };
+
+    // Save preferences
+    var saveViewPrefs = function() {
+      try {
+        localStorage.setItem(VIEW_PREFS_KEY, JSON.stringify(sectionVisibility));
+      } catch (e) {}
+    };
+
+    // Map section IDs to wrapper IDs
+    var sectionToWrapper = {
+      insightsPanel: 'insightsSection',
+      progressSection: 'progressWrapper',
+      statsBar: 'statsWrapper',
+      quickFilters: 'filtersWrapper',
+      cardsSection: 'chartsWrapper',
+      tableSection: 'tableWrapper'
+    };
+
+    // Apply visibility to sections
+    var applySectionVisibility = function() {
+      for (var sectionId in sectionVisibility) {
+        if (!sectionVisibility.hasOwnProperty(sectionId)) continue;
+        
+        var wrapperId = sectionToWrapper[sectionId];
+        var wrapper = $('#' + wrapperId);
+        var checkbox = document.querySelector('#viewToggleDropdown input[data-section="' + sectionId + '"]');
+        
+        if (wrapper) {
+          if (sectionVisibility[sectionId]) {
+            wrapper.classList.remove('section-hidden');
+          } else {
+            wrapper.classList.add('section-hidden');
+          }
+        }
+        
+        if (checkbox) {
+          checkbox.checked = sectionVisibility[sectionId];
+        }
+      }
+      
+      // Recalculate table height after visibility changes
+      setTimeout(recalculateTableHeight, 50);
+    };
+
+    // Toggle dropdown
+    (function() {
+      var viewToggleBtn = $('#viewToggleBtn');
+      if (viewToggleBtn) {
+        viewToggleBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          $('#viewToggleDropdown').classList.toggle('show');
+        });
+      }
+    })();
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.view-toggle-wrapper')) {
+        var dropdown = $('#viewToggleDropdown');
+        if (dropdown) dropdown.classList.remove('show');
+      }
+    });
+
+    // Handle checkbox changes
+    (function() {
+      var dropdown = $('#viewToggleDropdown');
+      if (dropdown) {
+        dropdown.addEventListener('change', function(e) {
+          if (e.target.type === 'checkbox' && e.target.dataset.section) {
+            sectionVisibility[e.target.dataset.section] = e.target.checked;
+            applySectionVisibility();
+            saveViewPrefs();
+          }
+        });
+      }
+    })();
+
+    // Show All button
+    (function() {
+      var showAllBtn = $('#viewShowAll');
+      if (showAllBtn) {
+        showAllBtn.addEventListener('click', function() {
+          for (var k in sectionVisibility) {
+            if (sectionVisibility.hasOwnProperty(k)) {
+              sectionVisibility[k] = true;
+            }
+          }
+          // Also expand all collapsed sections
+          collapsedSections = {};
+          saveCollapsePrefs();
+          applyCollapseState();
+          applySectionVisibility();
+          saveViewPrefs();
+        });
+      }
+    })();
+
+    // Table Only button
+    (function() {
+      var tableOnlyBtn = $('#viewTableOnly');
+      if (tableOnlyBtn) {
+        tableOnlyBtn.addEventListener('click', function() {
+          for (var k in sectionVisibility) {
+            if (sectionVisibility.hasOwnProperty(k)) {
+              sectionVisibility[k] = false;
+            }
+          }
+          sectionVisibility.tableSection = true;
+          sectionVisibility.quickFilters = true; // Keep filters for usability
+          applySectionVisibility();
+          saveViewPrefs();
+        });
+      }
+    })();
+
+    // Initialize view preferences
+    loadViewPrefs();
+    applySectionVisibility();
+
+    // Theme
+    $('#themeToggle').onclick = () => {
+      isDarkMode = !isDarkMode;
+      document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+      $('#themeToggle').textContent = isDarkMode ? '🌙' : '☀️';
+      if (DATA.length > 0) renderCards();
+    };
+
+    // Header collapse
+    var isHeaderCollapsed = false;
+    var HEADER_COLLAPSE_KEY = 'spendReviewHeaderCollapsed';
+    
+    // Load header collapse state
+    (function() {
+      try {
+        var saved = localStorage.getItem(HEADER_COLLAPSE_KEY);
+        if (saved === 'true') {
+          isHeaderCollapsed = true;
+          var header = document.querySelector('.header');
+          if (header) header.classList.add('collapsed');
+          var btn = $('#headerCollapseBtn');
+          if (btn) btn.textContent = '▼';
+        }
+      } catch (e) {}
+    })();
+    
+    // Header collapse toggle
+    (function() {
+      var btn = $('#headerCollapseBtn');
+      if (btn) {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          isHeaderCollapsed = !isHeaderCollapsed;
+          var header = document.querySelector('.header');
+          if (header) {
+            header.classList.toggle('collapsed', isHeaderCollapsed);
+          }
+          btn.textContent = isHeaderCollapsed ? '▼' : '▲';
+          try {
+            localStorage.setItem(HEADER_COLLAPSE_KEY, isHeaderCollapsed ? 'true' : 'false');
+          } catch (e) {}
+        });
+      }
+    })();
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'z') { e.preventDefault(); performUndo(); }
+      if (e.ctrlKey && e.key === 'f') { e.preventDefault(); $('#searchInput').focus(); }
+      if (e.ctrlKey && e.key === 'e') { e.preventDefault(); if (!$('#exportBtn').disabled) $('#exportBtn').click(); }
+      if (e.key === 'Escape') {
+        if ($('#viewToggleDropdown').classList.contains('show')) $('#viewToggleDropdown').classList.remove('show');
+        else if ($('#editModal').classList.contains('show')) closeEditModal();
+        else if ($('#noteModal').classList.contains('show')) closeNoteModal();
+        else if ($('#settingsModal').classList.contains('show')) $('#settingsModal').classList.remove('show');
+        else if ($('#columnModal').classList.contains('show')) $('#columnModal').classList.remove('show');
+        else { searchTerm = ''; $('#searchInput').value = ''; currentFilter = 'ALL'; quickFilter = 'all'; $$('.quick-filter').forEach(f => f.classList.toggle('active', f.dataset.filter === 'all')); renderAll(); }
+      }
+    });
+
+    // ============ EXPORTS ============
+    $('#exportBtn').addEventListener('click', () => {
+      try {
+        const state = { _projectTitles: projectTitles };
+        DATA.forEach(row => {
+          const key = getRowKey(row);
+          state[key] = { nx: row.forecastNext, excluded: row.excluded, flagged: row.flagged, note: row.note, isAC: row.isAC };
+        });
+        
+        const parser = new DOMParser();
+        const doc = parser.parseFromString('<!DOCTYPE html>' + document.documentElement.outerHTML, 'text/html');
+        doc.getElementById('EMBEDDED_STATE').textContent = JSON.stringify(state);
+        doc.querySelectorAll('.confetti, .toast.show, .undo-toast.show').forEach(el => el.remove());
+        var loadingOverlay = doc.querySelector('.loading-overlay');
+        if (loadingOverlay) loadingOverlay.classList.remove('show');
+        doc.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('show'));
+        
+        const blob = new Blob(['<!DOCTYPE html>\n' + doc.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'spend_review_' + new Date().toISOString().slice(0, 10) + '.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        
+        celebrate();
+        toast('Saved! 🎉');
+      } catch (err) {
+        toast('Save failed: ' + err.message, 'error');
+      }
+    });
+
+    // Excel Export (keeping previous implementation for brevity - it's the same as v2)
+    $('#exportExcelBtn').addEventListener('click', async () => {
+      try {
+        setLoading(true, 'Generating Excel report...');
+        
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Spend Review Tool';
+        wb.created = new Date();
+        
+        // ===== STYLE DEFINITIONS =====
+        const colors = {
+          primary: '4F46E5', primaryLight: 'E0E7FF',
+          success: '10B981', successLight: 'D1FAE5',
+          danger: 'EF4444', dangerLight: 'FEE2E2',
+          warning: 'F59E0B', warningLight: 'FEF3C7',
+          dark: '1F2937', medium: '6B7280', light: 'F3F4F6', white: 'FFFFFF',
+          headerBg: '312E81', subHeaderBg: '4338CA', altRow: 'F9FAFB'
+        };
+        
+        const headerStyle = {
+          font: { bold: true, color: { argb: colors.white }, size: 11 },
+          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.headerBg } },
+          alignment: { horizontal: 'center', vertical: 'middle' },
+          border: { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }
+        };
+        
+        const subHeaderStyle = {
+          font: { bold: true, color: { argb: colors.white }, size: 11 },
+          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.subHeaderBg } },
+          alignment: { horizontal: 'left', vertical: 'middle' }
+        };
+        
+        const currencyFormat = '"$"#,##0.00';
+        
+        const applyRowStyle = (row, isAlt) => {
+          row.eachCell({ includeEmpty: true }, (cell) => {
+            cell.border = { top: { style: 'thin', color: { argb: 'E5E7EB' } }, bottom: { style: 'thin', color: { argb: 'E5E7EB' } }, left: { style: 'thin', color: { argb: 'E5E7EB' } }, right: { style: 'thin', color: { argb: 'E5E7EB' } } };
+            if (isAlt) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.altRow } };
+          });
+        };
+        
+        const applyTotalRowStyle = (row) => {
+          row.eachCell({ includeEmpty: true }, (cell) => {
+            cell.font = { bold: true, size: 11 };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.warningLight } };
+            cell.border = { top: { style: 'medium', color: { argb: colors.warning } }, bottom: { style: 'medium', color: { argb: colors.warning } }, left: { style: 'thin' }, right: { style: 'thin' } };
+          });
+        };
+        
+        // ===== ORGANIZE DATA BY PROJECT =====
+        const projectData = {};
+        DATA.forEach(row => {
+          const key = row.subproject;
+          if (!projectData[key]) {
+            projectData[key] = { displayName: getDisplayTitle(key), originalName: key, items: [], totals: { fp: 0, ac: 0, va: 0, nx: 0, count: 0, excluded: 0 } };
+          }
+          projectData[key].items.push(row);
+          projectData[key].totals.count++;
+          if (!row.excluded) {
+            projectData[key].totals.fp += row.forecastPrev;
+            projectData[key].totals.ac += row.actual;
+            projectData[key].totals.va += row.variance;
+            projectData[key].totals.nx += row.forecastNext;
+          } else {
+            projectData[key].totals.excluded++;
+          }
+        });
+        
+        const sortedProjects = Object.values(projectData).sort((a, b) => a.displayName.localeCompare(b.displayName));
+        
+        // Grand totals
+        const grandTotals = sortedProjects.reduce((acc, p) => ({
+          fp: acc.fp + p.totals.fp, ac: acc.ac + p.totals.ac, va: acc.va + p.totals.va, nx: acc.nx + p.totals.nx,
+          count: acc.count + p.totals.count, excluded: acc.excluded + p.totals.excluded
+        }), { fp: 0, ac: 0, va: 0, nx: 0, count: 0, excluded: 0 });
+        
+        // ===== SHEET 1: EXECUTIVE SUMMARY =====
+        const summarySheet = wb.addWorksheet('Executive Summary', { properties: { tabColor: { argb: colors.primary } } });
+        
+        // Title
+        summarySheet.mergeCells('A1:G1');
+        summarySheet.getCell('A1').value = '📊 Spend Review - Executive Summary';
+        summarySheet.getCell('A1').font = { bold: true, size: 18, color: { argb: colors.headerBg } };
+        summarySheet.getCell('A1').alignment = { horizontal: 'center' };
+        summarySheet.getRow(1).height = 35;
+        
+        // Date
+        summarySheet.mergeCells('A2:G2');
+        summarySheet.getCell('A2').value = `Generated: ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`;
+        summarySheet.getCell('A2').font = { italic: true, color: { argb: colors.medium } };
+        summarySheet.getCell('A2').alignment = { horizontal: 'center' };
+        
+        // KPI Cards (row 4-5)
+        const kpiLabels = ['', 'Forecast (Prev)', 'Actual Spend', 'Variance', 'Forecast (Next)'];
+        const kpiValues = ['', grandTotals.fp, grandTotals.ac, grandTotals.va, grandTotals.nx];
+        
+        const kpiLabelRow = summarySheet.getRow(4);
+        const kpiValueRow = summarySheet.getRow(5);
+        kpiLabels.forEach((label, i) => {
+          if (i > 0) {
+            kpiLabelRow.getCell(i + 1).value = label;
+            kpiLabelRow.getCell(i + 1).font = { bold: true, size: 10, color: { argb: colors.medium } };
+            kpiLabelRow.getCell(i + 1).alignment = { horizontal: 'center' };
+            kpiValueRow.getCell(i + 1).value = kpiValues[i];
+            kpiValueRow.getCell(i + 1).numFmt = currencyFormat;
+            kpiValueRow.getCell(i + 1).font = { bold: true, size: 14 };
+            kpiValueRow.getCell(i + 1).alignment = { horizontal: 'center' };
+          }
+        });
+        
+        // Project Summary Table
+        const summaryHeaders = ['Project Name', 'Forecast Prev', 'Actual', 'Variance', 'Var %', 'Forecast Next', 'Line Items'];
+        const summaryHeaderRow = summarySheet.getRow(8);
+        summaryHeaders.forEach((h, i) => {
+          const cell = summaryHeaderRow.getCell(i + 1);
+          cell.value = h;
+          Object.assign(cell, headerStyle);
+        });
+        summaryHeaderRow.height = 25;
+        
+        let summaryRowNum = 9;
+        sortedProjects.forEach((proj, idx) => {
+          const row = summarySheet.getRow(summaryRowNum);
+          const varPct = proj.totals.fp ? (proj.totals.va / proj.totals.fp) : 0;
+          
+          row.getCell(1).value = proj.displayName;
+          row.getCell(2).value = proj.totals.fp; row.getCell(2).numFmt = currencyFormat;
+          row.getCell(3).value = proj.totals.ac; row.getCell(3).numFmt = currencyFormat;
+          row.getCell(4).value = proj.totals.va; row.getCell(4).numFmt = currencyFormat;
+          row.getCell(4).font = { color: { argb: proj.totals.va >= 0 ? colors.success : colors.danger } };
+          row.getCell(5).value = varPct; row.getCell(5).numFmt = '0.00%';
+          row.getCell(5).font = { color: { argb: varPct >= 0 ? colors.success : colors.danger } };
+          row.getCell(6).value = proj.totals.nx; row.getCell(6).numFmt = currencyFormat;
+          row.getCell(7).value = proj.totals.count - proj.totals.excluded;
+          row.getCell(7).alignment = { horizontal: 'center' };
+          
+          applyRowStyle(row, idx % 2 === 1);
+          summaryRowNum++;
+        });
+        
+        // Grand Total row
+        const grandTotalRow = summarySheet.getRow(summaryRowNum);
+        const grandVarPct = grandTotals.fp ? (grandTotals.va / grandTotals.fp) : 0;
+        grandTotalRow.getCell(1).value = 'GRAND TOTAL';
+        grandTotalRow.getCell(2).value = grandTotals.fp; grandTotalRow.getCell(2).numFmt = currencyFormat;
+        grandTotalRow.getCell(3).value = grandTotals.ac; grandTotalRow.getCell(3).numFmt = currencyFormat;
+        grandTotalRow.getCell(4).value = grandTotals.va; grandTotalRow.getCell(4).numFmt = currencyFormat;
+        grandTotalRow.getCell(5).value = grandVarPct; grandTotalRow.getCell(5).numFmt = '0.00%';
+        grandTotalRow.getCell(6).value = grandTotals.nx; grandTotalRow.getCell(6).numFmt = currencyFormat;
+        grandTotalRow.getCell(7).value = grandTotals.count - grandTotals.excluded;
+        grandTotalRow.getCell(7).alignment = { horizontal: 'center' };
+        applyTotalRowStyle(grandTotalRow);
+        
+        summarySheet.columns = [{ width: 45 }, { width: 16 }, { width: 14 }, { width: 14 }, { width: 10 }, { width: 16 }, { width: 12 }];
+        summarySheet.views = [{ state: 'frozen', ySplit: 8 }];
+        
+        // ===== SHEET 2: DETAILED BREAKDOWN BY PROJECT & PO =====
+        const detailSheet = wb.addWorksheet('Detailed Breakdown', { properties: { tabColor: { argb: colors.success } } });
+        
+        // Title
+        detailSheet.mergeCells('A1:K1');
+        detailSheet.getCell('A1').value = '📋 Detailed Breakdown by Project & PO';
+        detailSheet.getCell('A1').font = { bold: true, size: 16, color: { argb: colors.headerBg } };
+        detailSheet.getCell('A1').alignment = { horizontal: 'center' };
+        detailSheet.getRow(1).height = 32;
+        
+        let detailRowNum = 3;
+        const detailHeaders = ['PO #', 'Vendor', 'WBS Category', 'PR Name', 'Line Item', 'Forecast Prev', 'Actual', 'Variance', 'Var %', 'Forecast Next', 'Status'];
+        
+        sortedProjects.forEach((proj) => {
+          // Project header
+          detailSheet.mergeCells(detailRowNum, 1, detailRowNum, 11);
+          const projHeaderCell = detailSheet.getCell(detailRowNum, 1);
+          projHeaderCell.value = `📁 ${proj.displayName}`;
+          projHeaderCell.font = { bold: true, size: 12, color: { argb: colors.white } };
+          projHeaderCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.subHeaderBg } };
+          detailSheet.getRow(detailRowNum).height = 25;
+          detailRowNum++;
+          
+          // Column headers
+          const colHeaderRow = detailSheet.getRow(detailRowNum);
+          detailHeaders.forEach((h, i) => {
+            const cell = colHeaderRow.getCell(i + 1);
+            cell.value = h;
+            cell.font = { bold: true, size: 10, color: { argb: colors.dark } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.light } };
+            cell.border = { bottom: { style: 'medium', color: { argb: colors.medium } } };
+            cell.alignment = { horizontal: 'center' };
+          });
+          detailRowNum++;
+          
+          // Sort items by PO, then line item
+          const sortedItems = [...proj.items].filter(i => !i.excluded).sort((a, b) => {
+            if (String(a.po) !== String(b.po)) return String(a.po).localeCompare(String(b.po));
+            return String(a.lineItem).localeCompare(String(b.lineItem));
+          });
+          
+          // Line items
+          sortedItems.forEach((item, itemIdx) => {
+            const row = detailSheet.getRow(detailRowNum);
+            const varPct = item.forecastPrev ? (item.variance / item.forecastPrev) : 0;
+            
+            row.getCell(1).value = item.po || '—';
+            row.getCell(2).value = item.vendor || '—';
+            row.getCell(3).value = item.wbs || '—';
+            row.getCell(4).value = item.pr || '—';
+            row.getCell(5).value = item.lineItem || '(blank)';
+            row.getCell(6).value = item.forecastPrev; row.getCell(6).numFmt = currencyFormat;
+            row.getCell(7).value = item.actual; row.getCell(7).numFmt = currencyFormat;
+            row.getCell(8).value = item.variance; row.getCell(8).numFmt = currencyFormat;
+            row.getCell(8).font = { color: { argb: item.variance >= 0 ? colors.success : colors.danger } };
+            row.getCell(9).value = varPct; row.getCell(9).numFmt = '0.00%';
+            row.getCell(9).font = { color: { argb: varPct >= 0 ? colors.success : colors.danger } };
+            row.getCell(10).value = item.forecastNext; row.getCell(10).numFmt = currencyFormat;
+            if (item.forecastNext !== 0) {
+              row.getCell(10).font = { bold: true, color: { argb: colors.primary } };
+              row.getCell(10).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.primaryLight } };
+            }
+            row.getCell(11).value = 'Active';
+            row.getCell(11).alignment = { horizontal: 'center' };
+            
+            applyRowStyle(row, itemIdx % 2 === 1);
+            detailRowNum++;
+          });
+          
+          // Project subtotal
+          const subtotalRow = detailSheet.getRow(detailRowNum);
+          const projVarPct = proj.totals.fp ? (proj.totals.va / proj.totals.fp) : 0;
+          subtotalRow.getCell(1).value = `Subtotal: ${proj.displayName}`;
+          detailSheet.mergeCells(detailRowNum, 1, detailRowNum, 5);
+          subtotalRow.getCell(1).font = { bold: true, italic: true };
+          subtotalRow.getCell(6).value = proj.totals.fp; subtotalRow.getCell(6).numFmt = currencyFormat;
+          subtotalRow.getCell(7).value = proj.totals.ac; subtotalRow.getCell(7).numFmt = currencyFormat;
+          subtotalRow.getCell(8).value = proj.totals.va; subtotalRow.getCell(8).numFmt = currencyFormat;
+          subtotalRow.getCell(9).value = projVarPct; subtotalRow.getCell(9).numFmt = '0.00%';
+          subtotalRow.getCell(10).value = proj.totals.nx; subtotalRow.getCell(10).numFmt = currencyFormat;
+          subtotalRow.getCell(11).value = `${proj.totals.count - proj.totals.excluded} items`;
+          subtotalRow.getCell(11).alignment = { horizontal: 'center' };
+          applyTotalRowStyle(subtotalRow);
+          detailRowNum += 2;
+        });
+        
+        detailSheet.columns = [{ width: 14 }, { width: 28 }, { width: 14 }, { width: 40 }, { width: 10 }, { width: 14 }, { width: 12 }, { width: 12 }, { width: 10 }, { width: 14 }, { width: 10 }];
+        detailSheet.views = [{ state: 'frozen', ySplit: 2 }];
+        
+        // ===== SHEET 3: FORECAST CHANGES ONLY =====
+        const changesSheet = wb.addWorksheet('Forecast Changes', { properties: { tabColor: { argb: colors.warning } } });
+        
+        changesSheet.mergeCells('A1:J1');
+        changesSheet.getCell('A1').value = '✏️ Forecast Next Changes';
+        changesSheet.getCell('A1').font = { bold: true, size: 16, color: { argb: colors.headerBg } };
+        changesSheet.getCell('A1').alignment = { horizontal: 'center' };
+        changesSheet.getRow(1).height = 32;
+        
+        changesSheet.mergeCells('A2:J2');
+        changesSheet.getCell('A2').value = 'Only showing line items with Forecast Next values or excluded items';
+        changesSheet.getCell('A2').font = { italic: true, color: { argb: colors.medium } };
+        changesSheet.getCell('A2').alignment = { horizontal: 'center' };
+        
+        const changesHeaders = ['Project', 'PO #', 'Vendor', 'PR Name', 'Line Item', 'Forecast Prev', 'Actual', 'Variance', 'Forecast Next', 'Status'];
+        const changesHeaderRow = changesSheet.getRow(4);
+        changesHeaders.forEach((h, i) => {
+          const cell = changesHeaderRow.getCell(i + 1);
+          cell.value = h;
+          Object.assign(cell, headerStyle);
+        });
+        changesHeaderRow.height = 25;
+        
+        const changedItems = DATA.filter(r => r.forecastNext !== 0 || r.excluded);
+        
+        if (changedItems.length === 0) {
+          changesSheet.mergeCells('A6:J6');
+          changesSheet.getCell('A6').value = 'No forecast changes have been made yet.';
+          changesSheet.getCell('A6').font = { italic: true, color: { argb: colors.medium }, size: 12 };
+          changesSheet.getCell('A6').alignment = { horizontal: 'center' };
+        } else {
+          changedItems.sort((a, b) => getDisplayTitle(a.subproject).localeCompare(getDisplayTitle(b.subproject)));
+          changedItems.forEach((item, idx) => {
+            const row = changesSheet.getRow(5 + idx);
+            row.getCell(1).value = getDisplayTitle(item.subproject);
+            row.getCell(2).value = item.po || '—';
+            row.getCell(3).value = item.vendor || '—';
+            row.getCell(4).value = item.pr || '—';
+            row.getCell(5).value = item.lineItem || '—';
+            row.getCell(6).value = item.forecastPrev; row.getCell(6).numFmt = currencyFormat;
+            row.getCell(7).value = item.actual; row.getCell(7).numFmt = currencyFormat;
+            row.getCell(8).value = item.variance; row.getCell(8).numFmt = currencyFormat;
+            row.getCell(8).font = { color: { argb: item.variance >= 0 ? colors.success : colors.danger } };
+            row.getCell(9).value = item.forecastNext; row.getCell(9).numFmt = currencyFormat;
+            row.getCell(9).font = { bold: true, color: { argb: colors.primary } };
+            row.getCell(9).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.primaryLight } };
+            row.getCell(10).value = item.excluded ? 'Excluded' : 'Active';
+            row.getCell(10).alignment = { horizontal: 'center' };
+            if (item.excluded) {
+              row.getCell(10).font = { bold: true, color: { argb: colors.danger } };
+            }
+            applyRowStyle(row, idx % 2 === 1);
+          });
+        }
+        
+        changesSheet.columns = [{ width: 35 }, { width: 14 }, { width: 25 }, { width: 35 }, { width: 10 }, { width: 14 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 10 }];
+        changesSheet.views = [{ state: 'frozen', ySplit: 4 }];
+        
+        // ===== SHEET 4: ALL DATA =====
+        const allDataSheet = wb.addWorksheet('All Data', { properties: { tabColor: { argb: colors.medium } } });
+        
+        const allHeaders = ['Project', 'Original Name', 'PO #', 'Vendor', 'WBS Category', 'PR Name', 'Line Item', 'Forecast Prev', 'Actual', 'Variance', 'Forecast Next', 'Status'];
+        const allHeaderRow = allDataSheet.getRow(1);
+        allHeaders.forEach((h, i) => {
+          const cell = allHeaderRow.getCell(i + 1);
+          cell.value = h;
+          Object.assign(cell, headerStyle);
+        });
+        allHeaderRow.height = 25;
+        
+        DATA.forEach((item, idx) => {
+          const row = allDataSheet.getRow(idx + 2);
+          row.getCell(1).value = getDisplayTitle(item.subproject);
+          row.getCell(2).value = item.subproject;
+          row.getCell(3).value = item.po || '—';
+          row.getCell(4).value = item.vendor || '—';
+          row.getCell(5).value = item.wbs || '—';
+          row.getCell(6).value = item.pr || '—';
+          row.getCell(7).value = item.lineItem || '—';
+          row.getCell(8).value = item.forecastPrev; row.getCell(8).numFmt = currencyFormat;
+          row.getCell(9).value = item.actual; row.getCell(9).numFmt = currencyFormat;
+          row.getCell(10).value = item.variance; row.getCell(10).numFmt = currencyFormat;
+          row.getCell(10).font = { color: { argb: item.variance >= 0 ? colors.success : colors.danger } };
+          row.getCell(11).value = item.forecastNext; row.getCell(11).numFmt = currencyFormat;
+          if (item.forecastNext !== 0) row.getCell(11).font = { bold: true, color: { argb: colors.primary } };
+          row.getCell(12).value = item.excluded ? 'Excluded' : 'Active';
+          row.getCell(12).alignment = { horizontal: 'center' };
+          applyRowStyle(row, idx % 2 === 1);
+        });
+        
+        allDataSheet.columns = [{ width: 35 }, { width: 35 }, { width: 14 }, { width: 25 }, { width: 14 }, { width: 35 }, { width: 10 }, { width: 14 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 10 }];
+        allDataSheet.autoFilter = { from: 'A1', to: 'L1' };
+        allDataSheet.views = [{ state: 'frozen', ySplit: 1 }];
+        
+        // ===== GENERATE AND DOWNLOAD =====
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'spend_review_report_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        
+        setLoading(false);
+        celebrate();
+        toast('Excel report exported! 📊');
+      } catch (err) {
+        setLoading(false);
+        console.error('Excel export error:', err);
+        toast('Export failed: ' + err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
