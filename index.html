@@ -2309,13 +2309,34 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   // Render the forecast editor. Populates the project dropdown, metrics and PO table
   // for the selected project. Allows inline editing of actual and forecast values.
   function renderForecast() {
-    // Populate project select
+    // Populate the project select. When users have selected projects via the
+    // wizard (state.selectedProjects), restrict the list to those IDs. If
+    // multiple projects were selected, include an "All Selected Projects"
+    // option for aggregated editing. Otherwise list all projects.
     const select = document.querySelector('#forecastProjectSelect');
     if (select) {
-      select.innerHTML = '<option value="">Select Project...</option>' +
-        state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-      // Preserve previously selected value if still valid
-      if (state.forecastProject) select.value = state.forecastProject;
+      const selIds = (state.selectedProjects && state.selectedProjects.length > 0) ? state.selectedProjects : [];
+      const candidates = selIds.length > 0
+        ? state.projects.filter(p => selIds.includes(p.id))
+        : state.projects;
+      let options = '<option value="">Select Project...</option>';
+      options += candidates.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      if (selIds.length > 1) {
+        options += '<option value="__all__">All Selected Projects</option>';
+      }
+      select.innerHTML = options;
+      // Determine the current selection. If the current selection is no longer
+      // valid (e.g., because the list has been restricted), choose a sensible
+      // default based on the selected projects count.
+      let current = state.forecastProject;
+      const candidateIds = candidates.map(c => c.id);
+      if (!current || (current !== '__all__' && !candidateIds.includes(current))) {
+        if (selIds.length === 1) current = selIds[0];
+        else if (selIds.length > 1) current = '__all__';
+        else current = '';
+        state.forecastProject = current;
+      }
+      select.value = current;
       select.onchange = () => {
         state.forecastProject = select.value;
         renderForecast();
@@ -2325,15 +2346,28 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     const addBtn = document.querySelector('#addPOBtn');
     if (addBtn) {
       addBtn.onclick = () => {
-        if (!state.forecastProject) {
-          toast('Please select a project first', 'error');
+        // Disable adding POs when no project is selected or when viewing
+        // an aggregate of multiple projects. Users must select a single
+        // project from the dropdown to add a PO.
+        if (!state.forecastProject || state.forecastProject === '__all__') {
+          toast('Please select a single project first', 'error');
           return;
         }
         openPOModal();
       };
     }
-    // Determine POs for selected project
-    const pos = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+    // Determine POs to display. If "All Selected Projects" is chosen
+    // (value '__all__'), aggregate POs across all selected projects. Otherwise
+    // filter by the specific project. When no project is selected, result is empty.
+    let pos;
+    if (state.forecastProject === '__all__') {
+      const ids = (state.selectedProjects && state.selectedProjects.length > 0) ? state.selectedProjects : [];
+      pos = state.purchaseOrders.filter(po => ids.includes(po.project));
+    } else if (state.forecastProject) {
+      pos = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+    } else {
+      pos = [];
+    }
     // Update summary cards
     const totalPOs = pos.length;
     let totalActuals = 0;
@@ -2382,12 +2416,18 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       const totalSpent = actualSum + forecastVal;
       const variance = budgetVal - totalSpent;
       const varianceClass = variance >= 0 ? 'positive' : 'negative';
+      // Determine the project name for display. When aggregating across
+      // selected projects, include the project name in the PO info so
+      // users can identify which project each purchase order belongs to.
+      const proj = state.projects.find(pr => pr.id === po.project);
+      const projName = proj ? proj.name : po.project;
       html += `
         <div class="forecast-row" data-pos-index="${idx}">
           <div class="forecast-cell po-info">
             <div class="po-number">${po.number}</div>
             <div class="po-description">${po.description}</div>
             <div class="po-vendor">${po.vendor || ''}</div>
+            <div class="po-project">${projName}</div>
             <span class="po-category">${po.category}</span>
           </div>
           <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[0] || 0}" data-idx="${idx}" data-field="a0"></div>
@@ -2410,7 +2450,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         const i = parseInt(input.dataset.idx);
         const field = input.dataset.field;
         const value = parseFloat(input.value) || 0;
-        const posList = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+        // Determine the same PO list used to render the table. Handles
+        // '__all__' aggregate selection and specific project filtering.
+        let posList;
+        if (state.forecastProject === '__all__') {
+          const ids = (state.selectedProjects && state.selectedProjects.length > 0) ? state.selectedProjects : [];
+          posList = state.purchaseOrders.filter(po => ids.includes(po.project));
+        } else if (state.forecastProject) {
+          posList = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+        } else {
+          posList = [];
+        }
         const targetPO = posList[i];
         if (!targetPO) return;
         if (field === 'f') {
@@ -2545,13 +2595,35 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     // Ensure sample POs exist for demo purposes
     generateSamplePOs();
 
-    // Populate project dropdown
+    // Populate project dropdown. When users have selected projects via the wizard,
+    // restrict the list to those IDs. If multiple projects were selected,
+    // include an "All Selected Projects" option. Otherwise allow viewing all.
     const select = document.querySelector('#varianceProjectSelect');
     if (select) {
-      select.innerHTML = '<option value="">All Projects</option>' +
-        state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-      // Preserve selected project filter
-      if (state.varianceProject) select.value = state.varianceProject;
+      const selIds = (state.selectedProjects && state.selectedProjects.length > 0) ? state.selectedProjects : [];
+      const candidates = selIds.length > 0
+        ? state.projects.filter(p => selIds.includes(p.id))
+        : state.projects;
+      let options;
+      if (selIds.length > 1) {
+        // Provide an aggregate option when multiple projects are selected
+        options = '<option value="__all__">All Selected Projects</option>';
+      } else {
+        // Default to all projects when none or one project is selected
+        options = '<option value="">All Projects</option>';
+      }
+      options += candidates.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      select.innerHTML = options;
+      // Determine a sensible default for variance filter if not already set
+      let current = state.varianceProject;
+      const candidateIds = candidates.map(c => c.id);
+      if (!current || (current !== '__all__' && current !== '' && !candidateIds.includes(current))) {
+        if (selIds.length === 1) current = selIds[0];
+        else if (selIds.length > 1) current = '__all__';
+        else current = '';
+        state.varianceProject = current;
+      }
+      select.value = state.varianceProject;
       select.onchange = () => {
         state.varianceProject = select.value;
         renderVarianceChart();
@@ -2566,12 +2638,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     const labels = [];
     const budgets = [];
     const spent = [];
-    const variances = [];
+    const variancesArr = [];
     const tbody = document.querySelector('#varianceTableBody');
     let tableHtml = '';
     const selected = state.varianceProject;
+    const selIds = (state.selectedProjects && state.selectedProjects.length > 0) ? state.selectedProjects : [];
     state.projects.forEach(p => {
-      if (selected && selected !== p.id) return;
+      // If specific projects were selected in the wizard, skip others
+      if (selIds.length > 0 && !selIds.includes(p.id)) return;
+      // If a specific project filter is set (and not the aggregate flag), skip
+      if (selected && selected !== '__all__' && selected !== '' && selected !== p.id) return;
       const pos = state.purchaseOrders.filter(po => po.project === p.id);
       const totalBudget = pos.reduce((sum, po) => sum + (parseFloat(po.budget) || 0), 0);
       let actualSpent = 0;
@@ -2592,7 +2668,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       labels.push(p.name);
       budgets.push(totalBudget);
       spent.push(totalSpent);
-      variances.push(variance);
+      variancesArr.push(variance);
       const varianceClass = variance >= 0 ? 'positive' : 'negative';
       tableHtml += `<tr><td>${p.name}</td><td>${formatMoney(totalBudget)}</td><td>${formatMoney(totalSpent)}</td><td class="${varianceClass}">${variance >= 0 ? '+' : '-'}${formatMoney(Math.abs(variance))}</td></tr>`;
     });
@@ -2604,7 +2680,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       varianceChart.data.labels = labels;
       varianceChart.data.datasets[0].data = budgets;
       varianceChart.data.datasets[1].data = spent;
-      varianceChart.data.datasets[2].data = variances;
+      // Use the computed variancesArr for the variance dataset
+      varianceChart.data.datasets[2].data = variancesArr;
       varianceChart.update();
     } else {
       varianceChart = new Chart(ctx, {
@@ -2628,7 +2705,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
             },
             {
               label: 'Variance',
-              data: variances,
+              // Use the computed variancesArr when initializing the variance dataset
+              data: variancesArr,
               backgroundColor: 'rgba(255,59,48,0.4)',
               borderColor: 'rgba(255,59,48,1)',
               borderWidth: 1
@@ -2829,17 +2907,31 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   };
 
   // Automatically detect column mappings based on header names and patterns
-  function autoDetectColumns(headers) {
+  /**
+   * Automatically detect column mappings based on header names and, if available,
+   * sample data. The detection proceeds in two passes:
+   *  1. Match known patterns from columnPatterns against header names.
+   *  2. Use heuristics on sampleRows to guess date and cost columns when
+   *     there are remaining unmapped headers. For example, if a column's
+   *     first few values parse as valid dates, assign it to the next
+   *     unassigned date field (plannedStart, plannedFinish, forecastStart,
+   *     forecastFinish). If a column contains mostly large numbers, assign
+   *     it to the next unassigned cost field (budget, forecastCost,
+   *     actualCost, eac).
+   *
+   * @param {string[]} headers List of column headers in the uploaded file
+   * @param {object[]} sampleRows Optional array of row objects for
+   *   heuristic analysis (first few rows of the file)
+   */
+  function autoDetectColumns(headers, sampleRows = []) {
     const map = {};
+    // First pass: match header names using predefined patterns
     FIELDS.forEach(f => {
       const patterns = columnPatterns[f.key];
       if (!patterns) return;
-      // Find a header that matches any pattern
       const match = headers.find(h => {
         const hl = h.toLowerCase().replace(/[^a-z0-9]/g, '');
-        // exact match
         if (patterns.includes(hl)) return true;
-        // partial match: header contains pattern or pattern contains header
         for (const p of patterns) {
           if (hl.includes(p) || p.includes(hl)) return true;
         }
@@ -2847,6 +2939,40 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       });
       if (match) map[f.key] = match;
     });
+    // Second pass: heuristics for unassigned headers
+    if (sampleRows && sampleRows.length > 0) {
+      const unassignedHeaders = headers.filter(h => !Object.values(map).includes(h));
+      // Determine which date and cost fields are still unassigned
+      const dateFields = ['plannedStart','plannedFinish','forecastStart','forecastFinish'].filter(f => !map[f]);
+      const costFields = ['budget','forecastCost','actualCost','eac'].filter(f => !map[f]);
+      unassignedHeaders.forEach(header => {
+        const values = sampleRows.map(r => r[header]);
+        // Count how many of the first few values parse as valid ISO dates
+        const dateCount = values.slice(0,5).filter(v => parseDateVal(v)).length;
+        if (dateCount >= 3 && dateFields.length > 0) {
+          const field = dateFields.shift();
+          map[field] = header;
+          return;
+        }
+        // Check if this column appears to be numeric (potentially cost). We
+        // strip non-numeric characters and parse the number. If the average
+        // value of the first few rows is above a threshold (e.g., 1000), and
+        // there is an unassigned cost field, assign it.
+        const nums = values.slice(0,5).map(v => {
+          const str = (v === undefined || v === null) ? '' : String(v);
+          const num = parseFloat(str.replace(/[^0-9.-]/g, ''));
+          return isNaN(num) ? null : num;
+        }).filter(n => n !== null);
+        if (nums.length >= 3) {
+          const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+          if (avg > 1000 && costFields.length > 0) {
+            const field = costFields.shift();
+            map[field] = header;
+            return;
+          }
+        }
+      });
+    }
     wizardState.columnMap = map;
   }
 
@@ -3035,12 +3161,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       return;
     }
     const headers = Object.keys(wizardState.importData[0]);
-    // Ensure auto detection is applied when first rendering
+    // Rows used for heuristic detection (skip header rows)
+    const rows = wizardState.importData.slice(wizardState.skipRows);
+    // Ensure auto detection is applied when first rendering. We pass the
+    // sample rows to the detection function for heuristic analysis.
     if (!wizardState.autoMapped) {
-      autoDetectColumns(headers);
+      autoDetectColumns(headers, rows);
       wizardState.autoMapped = true;
     }
-    const rows = wizardState.importData.slice(wizardState.skipRows);
     // Count mapped fields
     const mappedCount = Object.keys(wizardState.columnMap).length;
     const canImport = wizardState.columnMap.id && wizardState.columnMap.name;
@@ -3592,9 +3720,20 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
      document.getElementById('startForecastBtn').addEventListener('click', () => {
        // Store the selected projects for reference on the forecast editor page
        state.selectedProjects = [...wizardState.selectedProjects];
-       // Exit the wizard and go directly to the Forecast Editor page.  The
+       // Determine the initial project selection for the forecast editor. If
+       // multiple projects were selected, use the aggregate flag '__all__'
+       // so that all selected projects are shown by default. If only one
+       // project was selected, use that project's id. If none were selected
+       // (shouldn't happen because the start button is disabled otherwise),
+       // leave forecastProject undefined.
+       if (state.selectedProjects.length === 1) {
+         state.forecastProject = state.selectedProjects[0];
+       } else if (state.selectedProjects.length > 1) {
+         state.forecastProject = '__all__';
+       }
+       // Exit the wizard and go directly to the Forecast Editor page. The
        // Forecast Editor handles editing purchase orders for any project and
-       // provides the detailed table and metrics.  Jumping straight to it
+       // provides the detailed table and metrics. Jumping straight to it
        // simplifies the flow and improves responsiveness.
        exitWizard();
        // Ensure sample purchase orders exist so there is data to edit
