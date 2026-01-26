@@ -25,6 +25,90 @@
   --sidebar-width: 220px;
   --header-height: 60px;
 }
+  /* Wizard pages */
+  .wizard-page {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 40px 20px;
+    background: var(--bg);
+    z-index: 500;
+    overflow-y: auto;
+  }
+  .wizard-page.active {
+    display: block;
+  }
+  .wizard-header {
+    max-width: 600px;
+    margin: 0 auto 40px;
+    text-align: center;
+  }
+  .wizard-options {
+    max-width: 600px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .wizard-option {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .wizard-option.selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-light);
+  }
+  .wizard-buttons {
+    margin-top: 32px;
+    display: flex;
+    justify-content: space-between;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .wizard-buttons button {
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .wizard-buttons button.primary {
+    background: var(--bg-sidebar);
+    color: #fff;
+    border-color: var(--bg-sidebar);
+  }
+  .wizard-buttons button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .project-list {
+    max-width: 600px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .project-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+  }
+  .project-item input {
+    margin-right: 8px;
+  }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
 .app { display: flex; min-height: 100vh; }
@@ -497,6 +581,106 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   </style>
 </head>
 <body>
+  <!-- Wizard pages for role, task, project selection and forecast -->
+  <div id="roleSelectionPage" class="wizard-page">
+    <div class="wizard-header">
+      <h1>Welcome! What's your role?</h1>
+      <p style="margin-top:8px; color:var(--text-secondary);">Select your role to get started with the right experience</p>
+    </div>
+    <div class="wizard-options">
+      <div class="wizard-option" data-role="unit">
+        <h3>Unit Manager</h3>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">View all projects at once with a comprehensive dashboard overview</p>
+      </div>
+      <div class="wizard-option" data-role="project">
+        <h3>Project Manager</h3>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Focus on specific tasks like forecasting or variance analysis</p>
+      </div>
+    </div>
+    <div class="wizard-buttons">
+      <button id="wizardRoleSkipBtn">Skip to Dashboard →</button>
+      <button id="wizardRoleContinueBtn" class="primary" disabled>Continue →</button>
+    </div>
+  </div>
+  <div id="taskSelectionPage" class="wizard-page">
+    <div class="wizard-header">
+      <h1 id="taskSelectionTitle">Project Manager Mode</h1>
+      <p style="margin-top:8px; color:var(--text-secondary);">What would you like to do?</p>
+    </div>
+    <div class="wizard-options">
+      <div class="wizard-option" data-task="forecast">
+        <h3>Forecast This Month</h3>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Enter next month's forecast for each project's POs and actuals</p>
+      </div>
+      <div class="wizard-option" data-task="variances">
+        <h3>View Variances</h3>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Review budget vs actual variances and schedule delays</p>
+      </div>
+    </div>
+    <div class="wizard-buttons">
+      <button id="taskBackBtn">← Back</button>
+      <button id="wizardTaskSkipBtn">Skip to Dashboard →</button>
+      <button id="taskContinueBtn" class="primary" disabled>Continue →</button>
+    </div>
+  </div>
+  <div id="projectSelectionPage" class="wizard-page">
+    <div class="wizard-header">
+      <h1>Select Projects</h1>
+      <p style="margin-top:8px; color:var(--text-secondary);">Choose which projects you want to work on</p>
+    </div>
+    <div style="max-width:600px; margin:0 auto; margin-bottom:16px;">
+      <label style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="selectAllProjects"/> Select All Projects
+      </label>
+    </div>
+    <div id="projectList" class="project-list"></div>
+    <div class="wizard-buttons">
+      <button id="projectsBackBtn">← Back</button>
+      <button id="projectsSkipBtn">Skip to Dashboard →</button>
+      <button id="startForecastBtn" class="primary" disabled>Start Task →</button>
+    </div>
+  </div>
+  <div id="forecastWizardPage" class="wizard-page">
+    <div class="wizard-header">
+      <h1>Forecast</h1>
+      <p style="margin-top:8px; color:var(--text-secondary);" id="forecastProgress">Project 1 of 1</p>
+    </div>
+    <div style="max-width:800px; margin:0 auto;">
+      <h2 id="forecastProjectName">Project Name</h2>
+      <p style="font-size:14px; color:var(--text-secondary); margin-bottom:16px;">Edit forecast for this project. You can adjust activity dates in the Gantt Editor after finishing this wizard.</p>
+      <div style="border:1px dashed var(--border); padding:20px; border-radius:8px; background:var(--bg-card);">
+        <p style="font-size:14px; color:var(--text-secondary);">Forecast editing will be completed in the Gantt Editor and Export Changes section. Proceed through each project.</p>
+      </div>
+    </div>
+    <div class="wizard-buttons" style="margin-top:32px;">
+      <button id="forecastBackBtn">← Back</button>
+      <button id="forecastSkipBtn">Finish Early →</button>
+      <button id="forecastNextBtn" class="primary">Next →</button>
+    </div>
+  </div>
+  <div id="forecastCompletePage" class="wizard-page">
+    <div class="wizard-header">
+      <h1>Great work!</h1>
+      <p style="margin-top:8px; color:var(--text-secondary);">You've completed forecasting for all selected projects</p>
+    </div>
+    <div class="wizard-buttons" style="justify-content:center; gap:16px;">
+      <button id="exportResultsBtn" class="primary">Export Results</button>
+      <button id="viewVariancesBtn" class="primary">View Variances</button>
+      <button id="goToDashboardBtn">Go to Dashboard →</button>
+    </div>
+  </div>
+  <div id="variancesPage" class="wizard-page">
+    <div class="wizard-header">
+      <h1>Variances</h1>
+      <p style="margin-top:8px; color:var(--text-secondary);">Review budget vs actual variances and schedule delays</p>
+    </div>
+    <div id="variancesContent" style="max-width:800px; margin:0 auto;"></div>
+    <div class="wizard-buttons">
+      <button id="variancesBackBtn">← Back</button>
+      <button id="variancesDashboardBtn">Go to Dashboard →</button>
+    </div>
+  </div>
+
   <div class="app">
     <aside class="sidebar">
       <div class="sidebar-logo">
@@ -1493,6 +1677,219 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+   // =====================
+   // WIZARD IMPLEMENTATION
+   // =====================
+   const wizardState = {
+     current: null,
+     role: null,
+     task: null,
+     selectedProjects: [],
+     projectIndex: 0
+   };
+
+   function showWizardPage(id) {
+     wizardState.current = id;
+     ['roleSelectionPage','taskSelectionPage','projectSelectionPage','forecastWizardPage','forecastCompletePage','variancesPage']
+       .forEach(pid => {
+         const el = document.getElementById(pid);
+         if (el) {
+           el.classList.remove('active');
+         }
+       });
+     const pageEl = document.getElementById(id);
+     if (pageEl) pageEl.classList.add('active');
+   }
+
+   function renderProjectSelection() {
+     const list = document.getElementById('projectList');
+     list.innerHTML = '';
+     if (!state.projects || state.projects.length === 0) {
+       list.innerHTML = '<p style="font-size:14px; color:var(--text-secondary); text-align:center;">No projects loaded yet. Import data first or skip to dashboard.</p>';
+       document.getElementById('startForecastBtn').disabled = true;
+       return;
+     }
+     state.projects.forEach(proj => {
+       const item = document.createElement('label');
+       item.className = 'project-item';
+       const cb = document.createElement('input');
+       cb.type = 'checkbox';
+       cb.value = proj.id;
+       cb.addEventListener('change', updateSelectedProjects);
+       const span = document.createElement('span');
+       span.textContent = proj.id + ' — ' + proj.name;
+       item.appendChild(cb);
+       item.appendChild(span);
+       list.appendChild(item);
+     });
+     updateSelectedProjects();
+   }
+
+   function updateSelectedProjects() {
+     const cbs = document.querySelectorAll('.project-item input[type="checkbox"]');
+     wizardState.selectedProjects = Array.from(cbs).filter(cb => cb.checked).map(cb => cb.value);
+     document.getElementById('startForecastBtn').disabled = wizardState.selectedProjects.length === 0;
+     const allSelected = cbs.length > 0 && wizardState.selectedProjects.length === cbs.length;
+     document.getElementById('selectAllProjects').checked = allSelected;
+   }
+
+   function updateForecastPage() {
+     const projId = wizardState.selectedProjects[wizardState.projectIndex];
+     const project = state.projects.find(p => p.id === projId);
+     const progressText = 'Project ' + (wizardState.projectIndex + 1) + ' of ' + wizardState.selectedProjects.length;
+     document.getElementById('forecastProgress').textContent = progressText;
+     document.getElementById('forecastProjectName').textContent = project ? (project.id + ' — ' + project.name) : projId;
+     const nextBtn = document.getElementById('forecastNextBtn');
+     if (wizardState.projectIndex === wizardState.selectedProjects.length - 1) {
+       nextBtn.textContent = 'Finish →';
+     } else {
+       nextBtn.textContent = 'Next →';
+     }
+   }
+
+   function renderVariances() {
+     const container = document.getElementById('variancesContent');
+     container.innerHTML = '';
+     if (!state.projects || state.projects.length === 0) {
+       container.innerHTML = '<p style="font-size:14px; color:var(--text-secondary); text-align:center;">No projects available.</p>';
+       return;
+     }
+     const variances = {};
+     state.activities.forEach(act => {
+       if (!act.plannedFinish || !act.forecastFinish) return;
+       const projId = act.projectId;
+       const planned = new Date(act.plannedFinish);
+       const forecast = new Date(act.forecastFinish);
+       const diff = (forecast - planned) / (1000 * 60 * 60 * 24);
+       if (!variances[projId]) variances[projId] = { total: 0, count: 0 };
+       variances[projId].total += diff;
+       variances[projId].count += 1;
+     });
+     const table = document.createElement('table');
+     table.style.width = '100%';
+     table.style.borderCollapse = 'collapse';
+     const thead = document.createElement('thead');
+     thead.innerHTML = '<tr><th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">Project</th><th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">Avg Variance (days)</th></tr>';
+     const tbody = document.createElement('tbody');
+     state.projects.forEach(proj => {
+       const v = variances[proj.id];
+       const avg = v && v.count > 0 ? (v.total / v.count).toFixed(1) : '0';
+       const tr = document.createElement('tr');
+       tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid var(--border);">' + proj.id + ' — ' + proj.name + '</td><td style="padding:8px; border-bottom:1px solid var(--border);">' + avg + '</td>';
+       tbody.appendChild(tr);
+     });
+     table.appendChild(thead);
+     table.appendChild(tbody);
+     container.appendChild(table);
+   }
+
+   function exitWizard() {
+     ['roleSelectionPage','taskSelectionPage','projectSelectionPage','forecastWizardPage','forecastCompletePage','variancesPage']
+       .forEach(pid => {
+         const el = document.getElementById(pid);
+         if (el) {
+           el.classList.remove('active');
+         }
+       });
+     document.querySelector('.app').style.display = 'flex';
+     wizardState.current = null;
+   }
+
+   function initWizard() {
+     document.querySelector('.app').style.display = 'none';
+     document.querySelectorAll('#roleSelectionPage .wizard-option').forEach(opt => {
+       opt.addEventListener('click', () => {
+         document.querySelectorAll('#roleSelectionPage .wizard-option').forEach(el => el.classList.remove('selected'));
+         opt.classList.add('selected');
+         wizardState.role = opt.getAttribute('data-role');
+         document.getElementById('wizardRoleContinueBtn').disabled = false;
+       });
+     });
+     document.getElementById('wizardRoleContinueBtn').addEventListener('click', () => {
+       if (wizardState.role === 'unit') {
+         exitWizard();
+       } else {
+         showWizardPage('taskSelectionPage');
+       }
+     });
+     document.getElementById('wizardRoleSkipBtn').addEventListener('click', exitWizard);
+     document.querySelectorAll('#taskSelectionPage .wizard-option').forEach(opt => {
+       opt.addEventListener('click', () => {
+         document.querySelectorAll('#taskSelectionPage .wizard-option').forEach(el => el.classList.remove('selected'));
+         opt.classList.add('selected');
+         wizardState.task = opt.getAttribute('data-task');
+         document.getElementById('taskContinueBtn').disabled = false;
+       });
+     });
+     document.getElementById('taskBackBtn').addEventListener('click', () => {
+       showWizardPage('roleSelectionPage');
+     });
+     document.getElementById('taskContinueBtn').addEventListener('click', () => {
+       if (wizardState.task === 'forecast') {
+         renderProjectSelection();
+         showWizardPage('projectSelectionPage');
+       } else if (wizardState.task === 'variances') {
+         renderVariances();
+         showWizardPage('variancesPage');
+       }
+     });
+     document.getElementById('wizardTaskSkipBtn').addEventListener('click', exitWizard);
+     document.getElementById('projectsBackBtn').addEventListener('click', () => {
+       showWizardPage('taskSelectionPage');
+     });
+     document.getElementById('projectsSkipBtn').addEventListener('click', exitWizard);
+     document.getElementById('selectAllProjects').addEventListener('change', e => {
+       const checked = e.target.checked;
+       document.querySelectorAll('.project-item input[type="checkbox"]').forEach(cb => {
+         cb.checked = checked;
+       });
+       updateSelectedProjects();
+     });
+     document.getElementById('startForecastBtn').addEventListener('click', () => {
+       wizardState.projectIndex = 0;
+       if (wizardState.selectedProjects.length === 0) {
+         exitWizard();
+       } else {
+         updateForecastPage();
+         showWizardPage('forecastWizardPage');
+       }
+     });
+     document.getElementById('forecastBackBtn').addEventListener('click', () => {
+       showWizardPage('projectSelectionPage');
+     });
+     document.getElementById('forecastSkipBtn').addEventListener('click', () => {
+       showWizardPage('forecastCompletePage');
+     });
+     document.getElementById('forecastNextBtn').addEventListener('click', () => {
+       wizardState.projectIndex++;
+       if (wizardState.projectIndex >= wizardState.selectedProjects.length) {
+         showWizardPage('forecastCompletePage');
+       } else {
+         updateForecastPage();
+       }
+     });
+     document.getElementById('exportResultsBtn').addEventListener('click', () => {
+       exitWizard();
+       navigate('export');
+     });
+     document.getElementById('viewVariancesBtn').addEventListener('click', () => {
+       renderVariances();
+       showWizardPage('variancesPage');
+     });
+     document.getElementById('goToDashboardBtn').addEventListener('click', exitWizard);
+     document.getElementById('variancesBackBtn').addEventListener('click', () => {
+       if (wizardState.task === 'forecast') {
+         showWizardPage('forecastCompletePage');
+       } else {
+         showWizardPage('taskSelectionPage');
+       }
+     });
+     document.getElementById('variancesDashboardBtn').addEventListener('click', exitWizard);
+     showWizardPage('roleSelectionPage');
+   }
+
+   window.addEventListener('load', initWizard);
 })();
   </script>
 </body>
