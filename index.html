@@ -578,6 +578,268 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .charts-grid { grid-template-columns: 1fr; }
 }
+
+  /* ==== Forecast Editor Styles ==== */
+  /* Layout for summary cards */
+  .forecast-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .forecast-card {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .forecast-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .forecast-card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .forecast-card-content {
+    flex: 1;
+  }
+  .forecast-card-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .forecast-card-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* Month headers and table structure */
+  .forecast-months {
+    display: grid;
+    grid-template-columns: 280px repeat(4, 1fr) 140px;
+    gap: 1px;
+    background: var(--border);
+    border-radius: 8px 8px 0 0;
+    overflow: hidden;
+    margin-bottom: 1px;
+  }
+  .forecast-month-header {
+    background: var(--primary-dark, #1a1a2e);
+    padding: 14px 16px;
+    text-align: center;
+    color: #fff;
+  }
+  .forecast-month-header .month-label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .forecast-month-header .month-type {
+    display: block;
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .forecast-month-header.forecast-next {
+    background: var(--purple, #8b5cf6);
+  }
+
+  .forecast-table {
+    background: var(--bg-card);
+    border-radius: 0 0 8px 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .forecast-row {
+    display: grid;
+    grid-template-columns: 280px repeat(4, 1fr) 140px;
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s ease;
+  }
+  .forecast-row:last-child {
+    border-bottom: none;
+  }
+  .forecast-row:hover {
+    background: var(--accent-light);
+  }
+  .forecast-cell {
+    background: var(--bg-card);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+  }
+  .forecast-cell.po-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .po-number {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 14px;
+  }
+  .po-description {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .po-vendor {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .po-category {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .forecast-cell.actual-input-cell,
+  .forecast-cell.forecast-input-cell {
+    padding: 8px 12px;
+    background: var(--bg);
+  }
+  .forecast-cell.actual-input-cell input,
+  .forecast-cell.forecast-input-cell input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: 'SF Mono', Monaco, monospace;
+    text-align: right;
+    background: var(--bg-card);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .forecast-cell.forecast-input-cell input {
+    border: 2px solid var(--purple);
+  }
+  .forecast-cell.actual-input-cell input:focus,
+  .forecast-cell.forecast-input-cell input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(52,199,89,0.15);
+  }
+  .forecast-cell.total-cell {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .total-spent {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'SF Mono', Monaco, monospace;
+  }
+  .total-budget {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .total-variance {
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .total-variance.positive { color: var(--green); }
+  .total-variance.negative { color: var(--red); }
+
+  .forecast-empty {
+    padding: 80px 40px;
+    text-align: center;
+  }
+  .forecast-empty .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  .forecast-empty .empty-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .forecast-empty .empty-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  /* Modal overlay for PO addition */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show {
+    display: flex;
+  }
+  .modal-content {
+    background: var(--bg-card);
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: 480px;
+    animation: modalSlide 0.2s ease;
+  }
+  @keyframes modalSlide {
+    from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+  }
+  .modal-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
   </style>
 </head>
 <body>
@@ -699,6 +961,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         </div>
         <div class="nav-item" data-page="gantt">
           <span>📅</span><span>Gantt Editor</span>
+        </div>
+        <div class="nav-item" data-page="forecast">
+          <span>💰</span><span>Forecast Editor</span>
         </div>
         <div class="nav-item" data-page="export">
           <span>📥</span><span>Export Changes</span>
@@ -926,6 +1191,127 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
           </div>
         </div>
 
+        <!-- FORECAST -->
+        <div class="page" id="forecastPage">
+          <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+            <div>
+              <h1 class="page-title">Forecast Editor</h1>
+              <p class="page-subtitle">Manage PO actuals and forecast next month's spend</p>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center;">
+              <select class="edit-input" id="forecastProjectSelect" style="min-width:200px;">
+                <option value="">Select Project...</option>
+              </select>
+              <button class="header-btn primary" id="addPOBtn">+ Add PO</button>
+            </div>
+          </div>
+          <div class="forecast-summary">
+            <div class="forecast-card">
+              <div class="forecast-card-icon" style="background: var(--accent-light); color: var(--accent);">📊</div>
+              <div class="forecast-card-content">
+                <div class="forecast-card-value" id="fcTotalPOs">0</div>
+                <div class="forecast-card-label">Total POs</div>
+              </div>
+            </div>
+            <div class="forecast-card">
+              <div class="forecast-card-icon" style="background: var(--green-light); color: var(--green);">✓</div>
+              <div class="forecast-card-content">
+                <div class="forecast-card-value" id="fcTotalActuals">$0</div>
+                <div class="forecast-card-label">3-Month Actuals</div>
+              </div>
+            </div>
+            <div class="forecast-card">
+              <div class="forecast-card-icon" style="background: var(--purple-light); color: var(--purple);">📈</div>
+              <div class="forecast-card-content">
+                <div class="forecast-card-value" id="fcNextMonthForecast">$0</div>
+                <div class="forecast-card-label">Next Month Forecast</div>
+              </div>
+            </div>
+            <div class="forecast-card">
+              <div class="forecast-card-icon" style="background: var(--orange-light); color: var(--orange);">⚡</div>
+              <div class="forecast-card-content">
+                <div class="forecast-card-value" id="fcBudgetRemaining">$0</div>
+                <div class="forecast-card-label">Budget Remaining</div>
+              </div>
+            </div>
+          </div>
+          <div class="forecast-months">
+            <div class="forecast-month-header">
+              <span class="month-label">PO Details</span>
+            </div>
+            <div class="forecast-month-header">
+              <span class="month-label">Month 1</span>
+              <span class="month-type">Actual</span>
+            </div>
+            <div class="forecast-month-header">
+              <span class="month-label">Month 2</span>
+              <span class="month-type">Actual</span>
+            </div>
+            <div class="forecast-month-header">
+              <span class="month-label">Month 3</span>
+              <span class="month-type">Actual</span>
+            </div>
+            <div class="forecast-month-header forecast-next">
+              <span class="month-label">Next Month</span>
+              <span class="month-type">Forecast</span>
+            </div>
+            <div class="forecast-month-header">
+              <span class="month-label">Total / Budget</span>
+            </div>
+          </div>
+          <div class="forecast-table" id="forecastTable">
+            <div class="forecast-empty" id="forecastEmpty">
+              <div class="empty-icon">💰</div>
+              <div class="empty-title">No Project Selected</div>
+              <div class="empty-text">Select a project above to view and edit PO forecasts</div>
+            </div>
+          </div>
+          <!-- Add PO Modal -->
+          <div class="modal-overlay" id="poModal">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3>Add Purchase Order</h3>
+                <button class="header-btn" id="closePOModal">✕</button>
+              </div>
+                <div class="modal-body">
+                  <div class="edit-field">
+                    <div class="edit-label">PO Number *</div>
+                    <input type="text" class="edit-input" id="newPONumber" placeholder="e.g., PO-2024-001">
+                  </div>
+                  <div class="edit-field">
+                    <div class="edit-label">Description *</div>
+                    <input type="text" class="edit-input" id="newPODescription" placeholder="e.g., Network Equipment">
+                  </div>
+                  <div class="edit-field">
+                    <div class="edit-label">Vendor</div>
+                    <input type="text" class="edit-input" id="newPOVendor" placeholder="e.g., Cisco Systems">
+                  </div>
+                  <div class="edit-row">
+                    <div class="edit-field">
+                      <div class="edit-label">Budget Amount *</div>
+                      <input type="number" class="edit-input" id="newPOBudget" min="0" step="100" placeholder="0.00">
+                    </div>
+                    <div class="edit-field">
+                      <div class="edit-label">Category</div>
+                      <select class="edit-input" id="newPOCategory">
+                        <option value="equipment">Equipment</option>
+                        <option value="labor">Labor</option>
+                        <option value="materials">Materials</option>
+                        <option value="services">Services</option>
+                        <option value="software">Software</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              <div class="modal-footer">
+                <button class="header-btn" id="cancelPOBtn">Cancel</button>
+                <button class="header-btn primary" id="savePOBtn">Add PO</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- EXPORT -->
         <div class="page" id="exportPage">
           <div class="page-header">
@@ -1012,7 +1398,13 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     selectedActivity: null,
     uploadedData: null,
     uploadedFileName: '',
-    ganttMonth: 0
+    ganttMonth: 0,
+    // Purchase orders for forecast editor. Each PO includes project, PO number,
+    // description, vendor, budget, category, three months of actuals and a
+    // forecast amount for the next month.
+    purchaseOrders: [],
+    // Selected project for the forecast editor. When empty, no forecast table is shown.
+    forecastProject: ''
   };
 
   // Map WBS codes to project IDs. This improves dashboard and projects statistics by
@@ -1075,6 +1467,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       case 'upload': renderUpload(); break;
       case 'projects': renderProjects(); break;
       case 'gantt': renderGantt(); break;
+      case 'forecast': generateSamplePOs(); renderForecast(); break;
       case 'export': renderExport(); break;
     }
   }
@@ -1634,6 +2027,194 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   }
 
   // =====================
+  // FORECAST EDITOR
+  // =====================
+  // Generate sample purchase orders for demonstration if none exist. Each PO has a
+  // project id, PO number, description, vendor, budget, category, three months of
+  // actual spend and a forecast amount for the next month.
+  function generateSamplePOs() {
+    if (state.purchaseOrders.length > 0) return;
+    state.purchaseOrders = [
+      {
+        project: 'PRJ-001',
+        number: 'PO-001',
+        description: 'Core switch equipment',
+        vendor: 'Cisco',
+        budget: 1000000,
+        category: 'equipment',
+        actuals: [150000, 125000, 175000],
+        forecast: 200000
+      },
+      {
+        project: 'PRJ-002',
+        number: 'PO-002',
+        description: 'Firewall hardware',
+        vendor: 'Palo Alto',
+        budget: 800000,
+        category: 'equipment',
+        actuals: [90000, 100000, 85000],
+        forecast: 95000
+      },
+      {
+        project: 'PRJ-003',
+        number: 'PO-003',
+        description: 'Server migration services',
+        vendor: 'Accenture',
+        budget: 1200000,
+        category: 'services',
+        actuals: [200000, 225000, 250000],
+        forecast: 275000
+      }
+    ];
+  }
+
+  // Render the forecast editor. Populates the project dropdown, metrics and PO table
+  // for the selected project. Allows inline editing of actual and forecast values.
+  function renderForecast() {
+    // Populate project select
+    const select = document.querySelector('#forecastProjectSelect');
+    if (select) {
+      select.innerHTML = '<option value="">Select Project...</option>' +
+        state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      // Preserve previously selected value if still valid
+      if (state.forecastProject) select.value = state.forecastProject;
+      select.onchange = () => {
+        state.forecastProject = select.value;
+        renderForecast();
+      };
+    }
+    // Add PO button handler
+    const addBtn = document.querySelector('#addPOBtn');
+    if (addBtn) {
+      addBtn.onclick = () => {
+        if (!state.forecastProject) {
+          toast('Please select a project first', 'error');
+          return;
+        }
+        openPOModal();
+      };
+    }
+    // Determine POs for selected project
+    const pos = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+    // Update summary cards
+    const totalPOs = pos.length;
+    let totalActuals = 0;
+    let totalForecast = 0;
+    let totalBudgetRemaining = 0;
+    pos.forEach(po => {
+      const actualSum = po.actuals.reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+      totalActuals += actualSum;
+      totalForecast += (parseFloat(po.forecast) || 0);
+      totalBudgetRemaining += (parseFloat(po.budget) || 0) - actualSum - (parseFloat(po.forecast) || 0);
+    });
+    if (document.querySelector('#fcTotalPOs')) document.querySelector('#fcTotalPOs').textContent = totalPOs;
+    if (document.querySelector('#fcTotalActuals')) document.querySelector('#fcTotalActuals').textContent = formatMoney(totalActuals);
+    if (document.querySelector('#fcNextMonthForecast')) document.querySelector('#fcNextMonthForecast').textContent = formatMoney(totalForecast);
+    if (document.querySelector('#fcBudgetRemaining')) document.querySelector('#fcBudgetRemaining').textContent = formatMoney(totalBudgetRemaining);
+    // Show or hide the empty state
+    if (document.querySelector('#forecastEmpty')) {
+      document.querySelector('#forecastEmpty').style.display = (!state.forecastProject || pos.length === 0) ? 'block' : 'none';
+    }
+    // Build the PO rows
+    const container = document.querySelector('#forecastTable');
+    if (!container) return;
+    if (!state.forecastProject || pos.length === 0) {
+      // Keep existing empty state
+      return;
+    }
+    let html = '';
+    pos.forEach((po, idx) => {
+      const totalSpent = po.actuals.reduce((sum,v)=>sum + (parseFloat(v) || 0), 0) + (parseFloat(po.forecast) || 0);
+      const variance = (parseFloat(po.budget) || 0) - totalSpent;
+      const varianceClass = variance >= 0 ? 'positive' : 'negative';
+      html += `
+        <div class="forecast-row" data-pos-index="${idx}">
+          <div class="forecast-cell po-info">
+            <div class="po-number">${po.number}</div>
+            <div class="po-description">${po.description}</div>
+            <div class="po-vendor">${po.vendor || ''}</div>
+            <span class="po-category">${po.category}</span>
+          </div>
+          <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[0] || 0}" data-idx="${idx}" data-field="a0"></div>
+          <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[1] || 0}" data-idx="${idx}" data-field="a1"></div>
+          <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[2] || 0}" data-idx="${idx}" data-field="a2"></div>
+          <div class="forecast-cell forecast-input-cell"><input type="number" min="0" value="${po.forecast || 0}" data-idx="${idx}" data-field="f"></div>
+          <div class="forecast-cell total-cell">
+            <span class="total-spent">${formatMoney(totalSpent)}</span>
+            <span class="total-budget">${formatMoney(po.budget)}</span>
+            <span class="total-variance ${varianceClass}">${variance >= 0 ? '+' : '-'}${formatMoney(Math.abs(variance))}</span>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+    // Attach change listeners to inputs
+    const inputs = container.querySelectorAll('input');
+    inputs.forEach(input => {
+      input.onchange = () => {
+        const i = parseInt(input.dataset.idx);
+        const field = input.dataset.field;
+        const value = parseFloat(input.value) || 0;
+        const posList = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+        const targetPO = posList[i];
+        if (!targetPO) return;
+        if (field === 'f') {
+          targetPO.forecast = value;
+        } else {
+          const m = parseInt(field.slice(1));
+          targetPO.actuals[m] = value;
+        }
+        renderForecast();
+      };
+    });
+  }
+
+  // Display the modal for adding a new purchase order
+  function openPOModal() {
+    document.querySelector('#newPONumber').value = '';
+    document.querySelector('#newPODescription').value = '';
+    document.querySelector('#newPOVendor').value = '';
+    document.querySelector('#newPOBudget').value = '';
+    document.querySelector('#newPOCategory').value = 'equipment';
+    document.querySelector('#poModal').classList.add('show');
+  }
+
+  // Close the PO modal
+  function closePOModal() {
+    document.querySelector('#poModal').classList.remove('show');
+  }
+
+  // Save a new purchase order from modal inputs
+  function saveNewPO() {
+    const number = document.querySelector('#newPONumber').value.trim();
+    const description = document.querySelector('#newPODescription').value.trim();
+    const vendor = document.querySelector('#newPOVendor').value.trim();
+    const budgetVal = parseFloat(document.querySelector('#newPOBudget').value) || 0;
+    const category = document.querySelector('#newPOCategory').value;
+    if (!number || !description || budgetVal <= 0) {
+      toast('PO number, description and budget are required', 'error');
+      return;
+    }
+    if (!state.forecastProject) {
+      toast('Please select a project first', 'error');
+      return;
+    }
+    state.purchaseOrders.push({
+      project: state.forecastProject,
+      number,
+      description,
+      vendor,
+      budget: budgetVal,
+      category,
+      actuals: [0,0,0],
+      forecast: 0
+    });
+    closePOModal();
+    renderForecast();
+    toast('Purchase order added');
+  }
+
+  // =====================
   // INIT
   // =====================
   function init() {
@@ -1666,6 +2247,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     // Export
     $('#exportBtn').onclick = exportToExcel;
     $('#selectAll').onchange = e => $$('#changesBody input[type="checkbox"]').forEach(cb => cb.checked = e.target.checked);
+
+    // Forecast modal handlers (some elements may not exist on initial page)
+    if (document.querySelector('#closePOModal')) document.querySelector('#closePOModal').onclick = closePOModal;
+    if (document.querySelector('#cancelPOBtn')) document.querySelector('#cancelPOBtn').onclick = closePOModal;
+    if (document.querySelector('#savePOBtn')) document.querySelector('#savePOBtn').onclick = saveNewPO;
     
     // Initial render
     renderDashboard();
