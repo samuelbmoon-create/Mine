@@ -9,6 +9,12 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
   <!-- Inter font for modern UI -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Placeholder for user configuration. When exporting a customized
+       version of this app, a script tag will be injected here
+       containing JSON with user-defined column patterns, default
+       mappings and optionally preloaded data. See exportCustomizedHtml(). -->
+  <!--USER_CONFIG-->
   <style>
 :root {
   /* Updated theme variables based on Enterprise Edition design */
@@ -729,6 +735,40 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     align-items: flex-start;
     gap: 4px;
   }
+  /* Wrapper for forecast input and auto button */
+  .forecast-input-wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .forecast-input-wrap input {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-card);
+    color: var(--text);
+  }
+  .forecast-input-wrap input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-light);
+  }
+  .auto-btn {
+    margin-left: 6px;
+    padding: 4px 8px;
+    font-size: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--accent);
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+  .auto-btn:hover {
+    background: var(--bg-hover);
+  }
   .po-number {
     font-weight: 600;
     color: var(--text);
@@ -1129,6 +1169,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
           </div>
           <div class="nav-item" data-page="export">
             <span>📥</span><span>Export Changes</span>
+          </div>
+
+          <!-- Settings nav item -->
+          <div class="nav-item" data-page="settings">
+            <span>⚙</span><span>Settings</span>
           </div>
         </div>
       </nav>
@@ -1564,9 +1609,30 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
               <h3>No pending changes</h3>
               <p>Edit activities in the Gantt Editor to create changes.</p>
             </div>
+        </div>
+      </div>
+
+        <!-- SETTINGS -->
+        <div class="page" id="settingsPage">
+          <div class="page-header">
+            <h1 class="page-title">Settings</h1>
+            <p class="page-subtitle">Customize column detection patterns and default mappings</p>
+          </div>
+          <div class="settings-content" style="padding:16px;">
+            <h3 style="font-size:16px; margin-bottom:8px;">Column Patterns</h3>
+            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">Edit comma-separated patterns for each field. These patterns are used by the auto-detection engine.</p>
+            <div id="settingsPatterns" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:16px;"></div>
+            <button class="header-btn primary" id="settingsSavePatterns" style="margin-bottom:24px;">Save Patterns</button>
+            <h3 style="font-size:16px; margin-bottom:8px;">Export HTML</h3>
+            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">Export a copy of this application with your current settings.</p>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <button class="header-btn" id="exportHtmlSettings">Export Settings</button>
+              <button class="header-btn" id="exportHtmlData">Export Settings + Data</button>
+            </div>
           </div>
         </div>
-      </main>
+
+    </main>
     </div>
   </div>
 
@@ -1632,6 +1698,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     '2.1': 'PRJ-003', // DC Consolidation
     '3.1': 'PRJ-004'  // AWS Migration
   };
+
+  // If a preloaded initialState exists (exported HTML with data), apply it. This
+  // allows the app to load with user data when exported via Export HTML.
+  if (typeof window !== 'undefined' && window.initialState) {
+    if (Array.isArray(window.initialState.projects)) state.projects = window.initialState.projects;
+    if (Array.isArray(window.initialState.activities)) state.activities = window.initialState.activities;
+    if (Array.isArray(window.initialState.purchaseOrders)) state.purchaseOrders = window.initialState.purchaseOrders;
+  }
   // Assign a projectId to every activity based on its WBS code. This happens
   // immediately so subsequent renders can rely on the property instead of
   // performing redundant lookups.
@@ -1658,6 +1732,29 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     { key: 'actualCost', label: 'Actual Cost', required: false },
     { key: 'eac', label: 'EAC', required: false },
     { key: 'project', label: 'Project', required: false }
+    ,
+    // Purchase order fields. Mapping these allows importing purchase orders along
+    // with schedule activities. None of these are required, but if values are
+    // provided they will be used to create purchase orders with budget,
+    // actual and forecast values. Project mapping for POs can come from
+    // either the main project column or the PO project column.
+    { key: 'poNumber', label: 'PO Number', required: false },
+    { key: 'poDescription', label: 'PO Description', required: false },
+    { key: 'poVendor', label: 'PO Vendor', required: false },
+    { key: 'poBudget', label: 'PO Budget', required: false },
+    { key: 'poActual', label: 'PO Actual', required: false },
+    { key: 'poForecast', label: 'PO Forecast', required: false },
+    { key: 'poCategory', label: 'PO Category', required: false },
+    { key: 'poProject', label: 'PO Project', required: false }
+    ,
+    // Forecasting and variance fields (for advanced forecasting/variance analysis)
+    { key: 'lastActual', label: 'Actual Last Month', required: false },
+    { key: 'lastForecast', label: 'Forecast Last Month', required: false },
+    { key: 'variance', label: 'Variance', required: false },
+    { key: 'currentForecast', label: 'Forecast Current Month', required: false },
+    { key: 'nextForecast', label: 'Forecast Next Month', required: false },
+    { key: 'controllable', label: 'Controllable Cost', required: false },
+    { key: 'uncontrollable', label: 'Uncontrollable Cost', required: false }
   ];
 
   // =====================
@@ -1707,6 +1804,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       case 'forecast': generateSamplePOs(); renderForecast(); break;
       case 'variance': generateSamplePOs(); renderVariance(); break;
       case 'export': renderExport(); break;
+      case 'settings': renderSettings(); break;
     }
   }
 
@@ -2265,6 +2363,137 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   }
 
   // =====================
+  // SETTINGS
+  // =====================
+  // Render the settings page. This builds a list of editable inputs for each
+  // column pattern and attaches event handlers for saving patterns and
+  // exporting customized HTML. Patterns are shown as comma-separated lists.
+  function renderSettings() {
+    console.log('Rendering settings');
+    const container = document.getElementById('settingsPatterns');
+    if (!container) return;
+    let html = '';
+    // Section for default mapping configuration. Show any saved default mapping
+    // and allow the user to clear it. This helps manage the master mapping
+    // preferences outside of the import wizard.
+    html += '<div style="margin-bottom:24px;">';
+    html += '<h3 style="font-size:18px;font-weight:600;margin-bottom:8px;">Default Mapping</h3>';
+    if (userConfig && userConfig.defaultMap) {
+      html += '<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">The following field-to-column mappings will be automatically applied when uploading files. You can clear them to revert to auto-detection.</p>';
+      html += '<ul style="font-size:13px;line-height:1.4;margin-bottom:8px;">';
+      Object.entries(userConfig.defaultMap).forEach(([field, header]) => {
+        const label = (FIELDS.find(f => f.key === field) || {}).label || field;
+        html += `<li><strong>${label}</strong> → <code>${header}</code></li>`;
+      });
+      html += '</ul>';
+      html += '<button id="clearDefaultMapBtn" class="header-btn" style="margin-top:4px;">Clear Default Mapping</button>';
+    } else {
+      html += '<p style="font-size:13px;color:var(--text-secondary);">No default mapping has been saved yet. You can create one from the Configure step by clicking <strong>Save Default</strong>.</p>';
+    }
+    html += '</div>';
+    // Patterns section
+    FIELDS.forEach(f => {
+      // Only show fields that have pattern definitions
+      const patterns = columnPatterns[f.key] || [];
+      const patternStr = patterns.join(', ');
+      html += '<div class="settings-field" style="display:flex; flex-direction:column;">';
+      html += '<label style="font-size:13px; margin-bottom:4px; font-weight:500;">' + f.label + ' (' + f.key + ')</label>';
+      html += '<input type="text" id="pattern-' + f.key + '" value="' + patternStr.replace(/"/g, '&quot;') + '" style="padding:8px; border:1px solid var(--border); border-radius:6px; font-size:13px;">';
+      html += '</div>';
+    });
+    container.innerHTML = html;
+    // Handler to save pattern changes
+    const saveBtn = document.getElementById('settingsSavePatterns');
+    if (saveBtn) {
+      saveBtn.onclick = () => {
+        const newPatterns = {};
+        FIELDS.forEach(f => {
+          const inp = document.getElementById('pattern-' + f.key);
+          if (inp) {
+            const vals = inp.value.split(',').map(v => v.trim()).filter(v => v);
+            if (vals.length > 0) newPatterns[f.key] = vals;
+          }
+        });
+        if (!userConfig) userConfig = {};
+        userConfig.columnPatterns = newPatterns;
+        saveUserConfig(userConfig);
+        applyUserConfig();
+        toast('Patterns saved', 'success');
+      };
+    }
+    // Export buttons
+    const settingsExportBtn = document.getElementById('exportHtmlSettings');
+    const dataExportBtn = document.getElementById('exportHtmlData');
+    if (settingsExportBtn) settingsExportBtn.onclick = () => exportCustomizedHtml(false);
+    if (dataExportBtn) dataExportBtn.onclick = () => exportCustomizedHtml(true);
+
+    // Handler to clear the default mapping if present
+    const clearMapBtn = document.getElementById('clearDefaultMapBtn');
+    if (clearMapBtn) {
+      clearMapBtn.onclick = () => {
+        if (userConfig && userConfig.defaultMap) {
+          delete userConfig.defaultMap;
+          saveUserConfig(userConfig);
+          applyUserConfig();
+          toast('Default mapping cleared', 'success');
+          // Re-render settings to reflect removal
+          renderSettings();
+        }
+      };
+    }
+  }
+
+  // Save current column mapping as the default mapping in userConfig. Called
+  // from the Configure page to persist user preferences.
+  function saveDefaultMapping() {
+    if (!userConfig) userConfig = {};
+    userConfig.defaultMap = Object.assign({}, wizardState.columnMap);
+    saveUserConfig(userConfig);
+    toast('Default mapping saved', 'success');
+  }
+
+  // Export the current application as a standalone HTML file with embedded
+  // settings. If includeData is true, the file will also include the
+  // current data (projects, activities and purchase orders) in
+  // window.initialState. This allows users to share or archive a configured
+  // snapshot of the tool.
+  function exportCustomizedHtml(includeData = false) {
+    try {
+      // Capture the entire document HTML
+      let html = document.documentElement.outerHTML;
+      // Strip any previously embedded user-config script to avoid duplicates
+      html = html.replace(/<script id="user-config">[\s\S]*?<\/script>/i, '');
+      let script = '<script id="user-config">\n';
+      script += 'window.userConfig = ' + JSON.stringify(userConfig) + ';\n';
+      if (includeData) {
+        const initialState = {
+          projects: state.projects,
+          activities: state.activities,
+          purchaseOrders: state.purchaseOrders
+        };
+        script += 'window.initialState = ' + JSON.stringify(initialState) + ';\n';
+      }
+      script += '</script>';
+      html = html.replace('</body>', script + '\n</body>');
+      const blob = new Blob([html], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = includeData ? 'project_controls_with_data.html' : 'project_controls_settings.html';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 0);
+      toast('HTML exported', 'success');
+    } catch (err) {
+      console.error('Failed to export HTML', err);
+      toast('Export failed', 'error');
+    }
+  }
+
+  // =====================
   // FORECAST EDITOR
   // =====================
   // Generate sample purchase orders for demonstration if none exist. Each PO has a
@@ -2433,7 +2662,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
           <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[0] || 0}" data-idx="${idx}" data-field="a0"></div>
           <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[1] || 0}" data-idx="${idx}" data-field="a1"></div>
           <div class="forecast-cell actual-input-cell"><input type="number" min="0" value="${po.actuals[2] || 0}" data-idx="${idx}" data-field="a2"></div>
-          <div class="forecast-cell forecast-input-cell"><input type="number" min="0" value="${po.forecast || 0}" data-idx="${idx}" data-field="f"></div>
+          <div class="forecast-cell forecast-input-cell">
+            <div class="forecast-input-wrap">
+              <input type="number" min="0" value="${po.forecast || 0}" data-idx="${idx}" data-field="f">
+              <button class="auto-btn" data-idx="${idx}" title="Auto forecast">↻</button>
+            </div>
+          </div>
           <div class="forecast-cell total-cell">
             <span class="total-spent">${formatMoney(totalSpent)}</span>
             <span class="total-budget">${formatMoney(po.budget)}</span>
@@ -2469,6 +2703,35 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
           const m = parseInt(field.slice(1));
           targetPO.actuals[m] = value;
         }
+        renderForecast();
+      };
+    });
+    // Attach auto forecast handlers. Each button computes a forecast based on
+    // the average of the past three actuals, capped by the remaining budget,
+    // and updates the purchase order accordingly.
+    const autoBtns = container.querySelectorAll('.auto-btn');
+    autoBtns.forEach(btn => {
+      btn.onclick = () => {
+        const i = parseInt(btn.dataset.idx);
+        // Determine the relevant purchase orders list based on the current
+        // forecast project selection (aggregate or specific).
+        let posList;
+        if (state.forecastProject === '__all__') {
+          const ids = (state.selectedProjects && state.selectedProjects.length > 0) ? state.selectedProjects : [];
+          posList = state.purchaseOrders.filter(po => ids.includes(po.project));
+        } else if (state.forecastProject) {
+          posList = state.purchaseOrders.filter(po => po.project === state.forecastProject);
+        } else {
+          posList = [];
+        }
+        const targetPO = posList[i];
+        if (!targetPO) return;
+        const actualSum = targetPO.actuals.reduce((s, v) => s + (parseFloat(v) || 0), 0);
+        const avg = targetPO.actuals.length > 0 ? actualSum / targetPO.actuals.length : 0;
+        const remaining = (parseFloat(targetPO.budget) || 0) - actualSum;
+        let autoVal = Math.min(avg, remaining);
+        if (!isFinite(autoVal) || autoVal < 0) autoVal = 0;
+        targetPO.forecast = Math.round(autoVal);
         renderForecast();
       };
     });
@@ -2862,7 +3125,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     project: [
       'project','projectname','project_name','projectid','projectcode',
       'programme','program','portfolio','contract','client','customer',
-      'projecttitle','job','jobname','jobnumber'
+      'projecttitle','job','jobname','jobnumber',
+      // Additional synonyms and abbreviations commonly found in schedules
+      'proj','projname','proj_name','projectnumber','project_no','projno',
+      'projcode','proj_code'
     ],
     plannedStart: [
       'plannedstart','planned_start','baselinestart','baseline_start',
@@ -2904,7 +3170,106 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       'final_cost','totalestimate','total_estimate','projectedtotal',
       'projected_total','forecasttotal','forecast_total'
     ]
+    ,
+    // Patterns for purchase order fields
+    poNumber: [
+      'po','ponumber','po_number','purchaseorder','purchase order','po#','poid','order','ordernumber','order_number','orderid','order_id',
+      'po no','po no.','p.o.','poidnumber'
+    ],
+    poDescription: [
+      'description','desc','podescription','prname','pr_name','lineitemdescription','line_description','po_item','poitem'
+    ],
+    poVendor: [
+      'vendor','supplier','vendorname','vendor_name','suppliername','supplier_name','contractor'
+    ],
+    poBudget: [
+      'budget','pobudget','po_budget','orderamount','order_amount','contractvalue','contract_value','amount',
+      'poamount','po amount','contractamount'
+    ],
+    poActual: [
+      'actual','actuals','actualspend','actual_spend','actualspent','actual_spent','actualcost','actual_cost','spent','spend',
+      'actualamount','actual amount','actual_value','actualvalue'
+    ],
+    poForecast: [
+      'forecast','forecastcost','forecast_cost','future','expected','expectedcost','expected_cost','nextmonthforecast','next_month_forecast',
+      'forecastamount','forecast amount','forecasted'
+    ],
+    poCategory: [
+      'category','wbs','wbscode','wbs_code','costcategory','cost_category','group','division','type'
+    ],
+    poProject: [
+      'project','projectname','project_name','projectid','project_id','projectcode','project_code',
+      'subproject','sub_project','subprojectid','job','jobname','job_name','po project','po_project'
+    ]
+    ,
+    // Patterns for forecasting and variance fields
+    lastActual: [
+      'lastactual','actual last month','last month actual','actual_m1','actual_m-1','actual_lm','actualprev','pastactual',
+      'previous actual','prevactual','prioractual','lastmonthactual'
+    ],
+    lastForecast: [
+      'lastforecast','forecast last month','last month forecast','forecast_m1','forecast_m-1','forecastprev','pastforecast',
+      'previous forecast','prevforecast','priorforecast','lastmonthforecast'
+    ],
+    variance: [
+      'variance','var','difference','delta','diff','spread','change','deviation','gap'
+    ],
+    currentForecast: [
+      'currentforecast','forecast current month','current month forecast','forecast_m0','forecastnow','forecast_this_month'
+    ],
+    nextForecast: [
+      'nextforecast','forecast next month','next month forecast','forecast_m1','forecast_m+1','forecastfuture'
+    ],
+    controllable: [
+      'controllable','controllablecost','controllable_cost','direct','directcost'
+    ],
+    uncontrollable: [
+      'uncontrollable','uncontrollablecost','uncontrollable_cost','indirect','indirectcost','overhead'
+    ]
   };
+
+  // =========================
+  // User configuration support
+  // =========================
+  // The application supports persisting custom column patterns and default
+  // field mappings between sessions. These settings live in browser
+  // localStorage and are merged into the built‑in patterns on load. Users
+  // can update patterns via the Settings page and save a default column
+  // mapping from the Configure step. When a default mapping exists, any
+  // matching header from a new upload will automatically map to the
+  // corresponding field unless the user overrides it.
+  const CONFIG_KEY = 'projectControlsUserConfig';
+  let userConfig = {};
+  function loadUserConfig() {
+    try {
+      const json = localStorage.getItem(CONFIG_KEY);
+      return json ? JSON.parse(json) : {};
+    } catch (e) {
+      console.warn('Failed to parse user config', e);
+      return {};
+    }
+  }
+  function saveUserConfig(cfg) {
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+    } catch (e) {
+      console.warn('Failed to save user config', e);
+    }
+  }
+  function applyUserConfig() {
+    userConfig = loadUserConfig();
+    // Merge any custom column patterns into the built‑in patterns.
+    if (userConfig.columnPatterns) {
+      Object.entries(userConfig.columnPatterns).forEach(([key, patterns]) => {
+        if (!Array.isArray(patterns)) return;
+        const cleaned = patterns.map(p => String(p).toLowerCase().replace(/[^a-z0-9]/g, ''));
+        const existing = columnPatterns[key] || [];
+        columnPatterns[key] = Array.from(new Set([...existing, ...cleaned]));
+      });
+    }
+  }
+  // Immediately load and apply any saved user configuration
+  applyUserConfig();
 
   // Automatically detect column mappings based on header names and patterns
   /**
@@ -2942,36 +3307,118 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     // Second pass: heuristics for unassigned headers
     if (sampleRows && sampleRows.length > 0) {
       const unassignedHeaders = headers.filter(h => !Object.values(map).includes(h));
-      // Determine which date and cost fields are still unassigned
+      // Determine which date and cost fields are still unassigned. In addition to the basic
+      // cost fields, we consider a broader set of numeric fields used by forecasting and
+      // variance analysis. These will be used when the average value of a column suggests
+      // it represents monetary or quantitative data. We create arrays for the primary
+      // date and cost fields, then additional cost-like fields for fallback assignment.
       const dateFields = ['plannedStart','plannedFinish','forecastStart','forecastFinish'].filter(f => !map[f]);
       const costFields = ['budget','forecastCost','actualCost','eac'].filter(f => !map[f]);
+      // Extended numeric fields include purchase order costs and forecasting metrics
+      const extraCostFields = ['poBudget','poActual','poForecast','lastActual','lastForecast','currentForecast','nextForecast','controllable','uncontrollable'].filter(f => !map[f]);
       unassignedHeaders.forEach(header => {
         const values = sampleRows.map(r => r[header]);
-        // Count how many of the first few values parse as valid ISO dates
-        const dateCount = values.slice(0,5).filter(v => parseDateVal(v)).length;
-        if (dateCount >= 3 && dateFields.length > 0) {
+        // Determine how many sample rows to inspect (up to 10 or the total number)
+        const sampleCount = Math.min(values.length, 10);
+        let dateCount = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          if (parseDateVal(values[i])) dateCount++;
+        }
+        // Assign to date fields when the majority of samples are valid dates
+        if (dateCount >= Math.max(3, Math.floor(sampleCount / 2)) && dateFields.length > 0) {
           const field = dateFields.shift();
           map[field] = header;
           return;
         }
-        // Check if this column appears to be numeric (potentially cost). We
-        // strip non-numeric characters and parse the number. If the average
-        // value of the first few rows is above a threshold (e.g., 1000), and
-        // there is an unassigned cost field, assign it.
-        const nums = values.slice(0,5).map(v => {
+        // For numeric detection, parse up to sampleCount values
+        const nums = values.slice(0, sampleCount).map(v => {
           const str = (v === undefined || v === null) ? '' : String(v);
           const num = parseFloat(str.replace(/[^0-9.-]/g, ''));
           return isNaN(num) ? null : num;
         }).filter(n => n !== null);
-        if (nums.length >= 3) {
+        if (nums.length >= Math.max(3, Math.floor(sampleCount / 2))) {
           const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
-          if (avg > 1000 && costFields.length > 0) {
-            const field = costFields.shift();
+          // If the average value is large, it likely represents money. Assign to
+          // the next available cost field, or fall back to the extended numeric fields.
+          if (avg > 1000) {
+            if (costFields.length > 0) {
+              const field = costFields.shift();
+              map[field] = header;
+              return;
+            } else if (extraCostFields.length > 0) {
+              const field = extraCostFields.shift();
+              map[field] = header;
+              return;
+            }
+          } else if (avg > 0 && avg <= 100) {
+            // Averages in a moderate range could indicate percentages or progress values
+            if (!map['progress']) {
+              map['progress'] = header;
+              return;
+            }
+          } else if (avg > 0 && costFields.length === 0 && extraCostFields.length > 0) {
+            // If there is some numeric data but the average is below the monetary
+            // threshold, assign it to any remaining numeric field as a fallback.
+            const field = extraCostFields.shift();
             map[field] = header;
             return;
           }
         }
       });
+    }
+    // After heuristic detection, apply any user-configured default mapping. If a
+    // default map exists and a field is unmapped, assign it when the header
+    // exists in the file. This ensures the user’s preferences override
+    // heuristics.
+    if (userConfig && userConfig.defaultMap) {
+      Object.entries(userConfig.defaultMap).forEach(([field, header]) => {
+        if (!map[field] && headers.includes(header)) {
+          map[field] = header;
+        }
+      });
+    }
+
+    // Heuristic assignment for project field when still unmapped. Many
+    // schedules omit an explicit project column, instead using a textual
+    // column with repeated values to indicate the project. When the
+    // 'project' field is still unassigned, attempt to detect a candidate
+    // header by examining unassigned columns. A good candidate has
+    // primarily string values (not dates or numbers) and contains
+    // repeating values across the sample rows (i.e. the same project name
+    // appears in multiple rows). This helps group activities under
+    // projects without requiring an exact column name.
+    if (!map.project && sampleRows && sampleRows.length > 0) {
+      // Consider headers not already mapped
+      const candidates = headers.filter(h => !Object.values(map).includes(h));
+      for (const header of candidates) {
+        const values = sampleRows.map(r => r[header]);
+        // Skip if column appears numeric or date-like based on first few values
+        const sampleCount = Math.min(values.length, 10);
+        let dateLike = 0;
+        let numericLike = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          const v = values[i];
+          if (parseDateVal(v)) {
+            dateLike++;
+            continue;
+          }
+          const num = parseFloat(String(v).replace(/[^0-9.-]/g, ''));
+          if (!isNaN(num)) numericLike++;
+        }
+        // If majority of sample values are dates or numbers, skip this header
+        if (dateLike >= Math.floor(sampleCount / 2) || numericLike >= Math.floor(sampleCount / 2)) {
+          continue;
+        }
+        // Count unique non-empty values. We expect at least two unique
+        // values and some repeats (i.e., the set size is smaller than the
+        // number of values) to indicate grouping.
+        const nonEmpty = values.filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+        const unique = Array.from(new Set(nonEmpty.map(v => String(v).trim())));
+        if (unique.length >= 2 && unique.length < nonEmpty.length) {
+          map.project = header;
+          break;
+        }
+      }
     }
     wizardState.columnMap = map;
   }
@@ -3051,6 +3498,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     wizardState.columnMap = {};
     // Reset the auto-mapping flag so columns will be re-detected on the next upload
     wizardState.autoMapped = false;
+    // Reset clearExisting option on initial upload options screen
+    wizardState.clearExisting = false;
     container.innerHTML = `
       <div class="wizard-options" style="max-width:600px; margin:0 auto;">
         <div class="wizard-option" id="sampleOption">
@@ -3206,15 +3655,30 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       }).join('');
       return `<tr><td style="color:var(--text-tertiary);text-align:center;padding:6px 4px; border-bottom:1px solid var(--border); font-size:12px;">${i + 1}</td>${cells}</tr>`;
     }).join('');
-    // Compose HTML for configure view
+    // Compute number of empty rows in the dataset (all fields blank) after skipping header rows.
+    const detectedEmptyRows = rows.reduce((count, row) => {
+      const vals = Object.values(row);
+      const hasContent = vals.some(v => {
+        if (v instanceof Date) return true;
+        return v !== null && v !== undefined && String(v).trim() !== '';
+      });
+      return hasContent ? count : count + 1;
+    }, 0);
+    // Compose HTML for configure view with enhanced UI similar to enterprise edition
     container.innerHTML = `
-      <div class="preview-layout">
-        <div class="mapping-panel" style="border:1px solid var(--border); border-radius:8px; padding:16px; background:var(--bg-card); margin-bottom:16px;">
-          <div class="mapping-header" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-            <span class="mapping-title" style="font-size:16px; font-weight:600;">Column Mapping</span>
-            <span class="mapping-badge" style="font-size:12px; color:var(--text-secondary);">${mappedCount} mapped</span>
+      <div class="preview-layout" style="max-width:1000px;margin:0 auto;">
+        <div class="mapping-panel" style="border:1px solid var(--border); border-radius:8px; padding:20px; background:var(--bg-card); margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+            <div>
+              <h3 style="font-size:18px; font-weight:600; margin-bottom:4px;">Configure Column Mapping</h3>
+              <p style="font-size:13px; color:var(--text-secondary);">Map your Excel columns to the required fields. We've auto-detected what we could.</p>
+            </div>
+            <div style="font-size:12px; color:var(--text-secondary);">
+              <span style="margin-right:12px;">${mappedCount} mapped</span>
+              <span>Empty Rows (detected = ${detectedEmptyRows})</span>
+            </div>
           </div>
-          <div class="mapping-body">
+          <div class="mapping-body" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;">
             <div class="map-field">
               <div class="map-label">Skip Rows</div>
               <select class="map-select" id="wizardSkipRowsSelect">
@@ -3223,15 +3687,19 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
                 <option value="2" ${wizardState.skipRows===2 ? 'selected' : ''}>2 rows</option>
               </select>
             </div>
-            <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
             ${fieldSelectors}
+          </div>
+          <div style="margin-top:12px; display:flex; align-items:center; gap:12px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;">
+              <input type="checkbox" id="wizardClearData" ${wizardState.clearExisting ? 'checked' : ''} /> Clear existing project data
+            </label>
           </div>
         </div>
         <div class="preview-table-wrap" style="border:1px solid var(--border); border-radius:8px; background:var(--bg-card); overflow:hidden;">
-          <div class="preview-header" style="display:flex; align-items:center; padding:12px; border-bottom:1px solid var(--border); gap:12px;">
+          <div class="preview-header" style="display:flex; align-items:center; padding:12px; border-bottom:1px solid var(--border); gap:12px; background:var(--bg-hover);">
             <div class="preview-icon" style="font-size:20px;">📄</div>
             <div class="preview-info">
-              <div class="preview-filename" style="font-size:14px; font-weight:600;">${wizardState.uploadedFileName || ''}</div>
+              <div class="preview-filename" style="font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px;">${wizardState.uploadedFileName || ''}</div>
               <div class="preview-meta" style="font-size:12px; color:var(--text-secondary);">${rows.length} rows × ${headers.length} columns</div>
             </div>
           </div>
@@ -3249,13 +3717,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
             </table>
             ${rows.length > 50 ? `<div style="padding:16px;text-align:center;color:var(--text-secondary);font-size:12px;">Showing 50 of ${rows.length} rows</div>` : ''}
           </div>
-          <div class="preview-footer" style="padding:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div class="preview-footer" style="padding:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:var(--bg-hover);">
             <div class="preview-count" style="font-size:13px;">
               <strong>${rows.length}</strong> activities will be imported
               ${!canImport ? '<span style="color:var(--red); margin-left:8px;">⚠ Map required fields</span>' : ''}
             </div>
-            <div class="preview-actions" style="display:flex; gap:8px;">
-              <button class="header-btn" id="configureBackBtn">← Back</button>
+            <div class="preview-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="header-btn" id="saveDefaultBtn">Save Default</button>
+              <button class="header-btn" id="exportHtmlMappingBtn">Export HTML</button>
+              <button class="header-btn" id="exportHtmlDataBtn">Export + Data</button>
+              <button class="header-btn" id="configureCancelBtn">Cancel</button>
+              <button class="header-btn" id="detectProjectsBtn">Detect Projects</button>
               <button class="header-btn primary" id="configureImportBtn" ${!canImport ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>Import ${rows.length} Activities →</button>
             </div>
           </div>
@@ -3263,11 +3735,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       </div>
     `;
     // Attach event handlers
-    document.getElementById('configureBackBtn').onclick = wizardShowUploadZone;
-    document.getElementById('configureImportBtn').onclick = wizardDoImport;
+    document.getElementById('configureCancelBtn').onclick = wizardShowUploadZone;
+    document.getElementById('configureImportBtn').onclick = () => wizardDoImport(false);
+    document.getElementById('detectProjectsBtn').onclick = () => wizardDoImport(true);
     document.getElementById('wizardSkipRowsSelect').onchange = e => {
       wizardState.skipRows = parseInt(e.target.value);
       wizardShowConfigure();
+    };
+    const clearBox = document.getElementById('wizardClearData');
+    clearBox.onchange = e => {
+      wizardState.clearExisting = e.target.checked;
     };
     // Field mapping selects
     container.querySelectorAll('.map-select[data-field]').forEach(sel => {
@@ -3281,10 +3758,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         wizardShowConfigure();
       };
     });
+    // Additional buttons: save default mapping and export html from the configure screen
+    const btnSave = document.getElementById('saveDefaultBtn');
+    if (btnSave) btnSave.onclick = saveDefaultMapping;
+    const btnExport = document.getElementById('exportHtmlMappingBtn');
+    if (btnExport) btnExport.onclick = () => exportCustomizedHtml(false);
+    const btnExportData = document.getElementById('exportHtmlDataBtn');
+    if (btnExportData) btnExportData.onclick = () => exportCustomizedHtml(true);
   }
 
   // Import mapped rows into state.activities and state.projects
-  function wizardDoImport() {
+  function wizardDoImport(detectOnly = false) {
     // Abort if no data is available
     if (!wizardState.importData || wizardState.importData.length === 0) {
       wizardShowOptions();
@@ -3299,6 +3783,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       return header ? row[header] : undefined;
     };
     const activities = [];
+    const purchaseOrdersToAdd = [];
     // Parse each row into an activity object, mapping columns according to the
     // configured headers and applying value parsers for dates, status, progress,
     // and costs. If a project column is mapped, use its value to group
@@ -3320,6 +3805,25 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       const rawEac = getVal(row, 'eac');
       const rawProject = getVal(row, 'project');
 
+      // Additional forecasting/variance fields
+      const rawLastActual = getVal(row, 'lastActual');
+      const rawLastForecast = getVal(row, 'lastForecast');
+      const rawVariance = getVal(row, 'variance');
+      const rawCurrentForecast = getVal(row, 'currentForecast');
+      const rawNextForecast = getVal(row, 'nextForecast');
+      const rawControllable = getVal(row, 'controllable');
+      const rawUncontrollable = getVal(row, 'uncontrollable');
+
+      // Purchase order fields
+      const rawPoNumber = getVal(row, 'poNumber');
+      const rawPoDescription = getVal(row, 'poDescription');
+      const rawPoVendor = getVal(row, 'poVendor');
+      const rawPoBudget = getVal(row, 'poBudget');
+      const rawPoActual = getVal(row, 'poActual');
+      const rawPoForecast = getVal(row, 'poForecast');
+      const rawPoCategory = getVal(row, 'poCategory');
+      const rawPoProject = getVal(row, 'poProject');
+
       // Build activity object
       const act = {
         id: rawId ? String(rawId).trim() : `IMP-${String(idx + 1).padStart(3, '0')}`,
@@ -3339,17 +3843,72 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         eac: rawEac ? parseCostVal(rawEac) : (rawForecastCost ? parseCostVal(rawForecastCost) : (rawBudget ? parseCostVal(rawBudget) : 0)),
         critical: rawStatus ? parseStatusVal(rawStatus) === 'critical' : false,
         projectLabel: rawProject && String(rawProject).trim() ? String(rawProject).trim() : 'Default Project'
+        ,
+        // Store additional forecasting/variance fields for future use (not used elsewhere yet)
+        lastActual: rawLastActual,
+        lastForecast: rawLastForecast,
+        variance: rawVariance,
+        currentForecast: rawCurrentForecast,
+        nextForecast: rawNextForecast,
+        controllable: rawControllable ? parseCostVal(rawControllable) : 0,
+        uncontrollable: rawUncontrollable ? parseCostVal(rawUncontrollable) : 0
       };
       activities.push(act);
+
+      // Build purchase order object if at least one PO-specific field is present
+      const hasPoInfo = rawPoNumber || rawPoDescription || rawPoVendor || rawPoBudget || rawPoActual || rawPoForecast || rawPoCategory;
+      if (hasPoInfo) {
+        // Determine project label for PO: priority to PO-specific project column, then main project column, else default
+        let poProjectLabel = '';
+        if (rawPoProject && String(rawPoProject).trim()) {
+          poProjectLabel = String(rawPoProject).trim();
+        } else if (rawProject && String(rawProject).trim()) {
+          poProjectLabel = String(rawProject).trim();
+        } else {
+          poProjectLabel = 'Default Project';
+        }
+        const poObj = {
+          projectLabel: poProjectLabel,
+          number: rawPoNumber ? String(rawPoNumber).trim() : `PO-${String(idx + 1).padStart(3, '0')}`,
+          description: rawPoDescription ? String(rawPoDescription).trim() : '',
+          vendor: rawPoVendor ? String(rawPoVendor).trim() : '',
+          budget: rawPoBudget ? parseCostVal(rawPoBudget) : 0,
+          // For actuals, if the value appears comma-separated or as an array of values, split and parse each. Otherwise treat as single actual for all months
+          actuals: (() => {
+            if (!rawPoActual) return [0];
+            // If value is an array (rare), map each element
+            if (Array.isArray(rawPoActual)) {
+              return rawPoActual.map(v => parseCostVal(v));
+            }
+            // If string contains commas, split into multiple values
+            const str = String(rawPoActual);
+            if (str.includes(',')) {
+              return str.split(',').map(s => parseCostVal(s.trim()));
+            }
+            // Otherwise treat as single value for month0
+            return [parseCostVal(rawPoActual)];
+          })(),
+          forecast: rawPoForecast ? parseCostVal(rawPoForecast) : 0,
+          category: rawPoCategory ? String(rawPoCategory).trim() : ''
+        };
+        purchaseOrdersToAdd.push(poObj);
+      }
     });
     // Derive unique project labels from activities
-    const projectLabels = [...new Set(activities.map(a => a.projectLabel))];
+    // Derive project labels from both activities and purchase orders
+    const projectLabels = [...new Set([
+      ...activities.map(a => a.projectLabel),
+      ...purchaseOrdersToAdd.map(po => po.projectLabel)
+    ])];
     // Create new project objects from the labels. Use sequential IDs after any
     // existing projects, and compute a simple uppercase code from the name. The
     // budget is the sum of activity budgets for that project.
     const newProjects = projectLabels.map((label, i) => {
       const acts = activities.filter(a => a.projectLabel === label);
-      const totalBudget = acts.reduce((sum, a) => sum + (a.budget || 0), 0);
+      const posForLabel = purchaseOrdersToAdd.filter(po => po.projectLabel === label);
+      const actBudget = acts.reduce((sum, a) => sum + (a.budget || 0), 0);
+      const poBudget = posForLabel.reduce((sum, po) => sum + (parseFloat(po.budget) || 0), 0);
+      const totalBudget = actBudget + poBudget;
       return {
         id: `PRJ-${String(state.projects.length + i + 1).padStart(3, '0')}`,
         name: label,
@@ -3370,9 +3929,36 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         wbsProjectMap[key] = act.projectId;
       }
     });
-    // Append the new projects and activities to the global state. We do not
-    // remove existing entries because users may want to merge imports with
-    // sample data. If you wish to replace existing data, assign directly.
+    // Assign projectId to each purchase order and push into state.purchaseOrders
+    purchaseOrdersToAdd.forEach(po => {
+      const pid = labelToId[po.projectLabel];
+      const newPo = {
+        project: pid,
+        number: po.number,
+        description: po.description,
+        vendor: po.vendor,
+        budget: po.budget,
+        category: po.category || '',
+        // Actuals is an array of values; ensure we have at least three values by padding with zeros
+        actuals: (() => {
+          const a = Array.isArray(po.actuals) ? po.actuals.slice() : [po.actuals];
+          while (a.length < 3) a.push(0);
+          return a.slice(0,3);
+        })(),
+        forecast: po.forecast || 0
+      };
+      state.purchaseOrders.push(newPo);
+    });
+    // If we are not just detecting, optionally clear existing data before import
+    if (!detectOnly && wizardState.clearExisting) {
+      state.projects = [];
+      state.activities = [];
+      state.purchaseOrders = [];
+    }
+    // Append the new projects and activities to the global state. This will
+    // also apply during detectOnly, but since the rename page is shown
+    // immediately after, users can decide to go back and the data will be
+    // overwritten on the next import. In non-detect mode, this persists the data.
     state.projects = state.projects.concat(newProjects);
     state.activities = state.activities.concat(activities);
     // Reset import state and proceed to rename page
@@ -3385,10 +3971,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     const container = document.getElementById('uploadContent');
     if (!container) return;
     wizardState.importStep = 3;
-    // Build table rows for all projects
+    // Build table rows for all projects with delete buttons
     let rows = '';
     state.projects.forEach(p => {
-      rows += `<tr><td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:13px;">${p.id}</td><td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:13px;"><input type="text" data-projid="${p.id}" value="${p.name}" style="width:100%; padding:6px 8px; font-size:13px; border:1px solid var(--border); border-radius:4px; background:var(--bg-card); color:var(--text);"/></td></tr>`;
+      rows += `<tr>
+        <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:13px;">${p.id}</td>
+        <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:13px;"><input type="text" data-projid="${p.id}" value="${p.name}" style="width:100%; padding:6px 8px; font-size:13px; border:1px solid var(--border); border-radius:4px; background:var(--bg-card); color:var(--text);"/></td>
+        <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:16px; text-align:center; cursor:pointer; color:var(--red);" class="delete-project" data-projid="${p.id}">🗑</td>
+      </tr>`;
     });
     container.innerHTML = `
       <div style="margin-bottom:16px;">
@@ -3397,7 +3987,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       </div>
       <div style="border:1px solid var(--border); border-radius:8px; overflow:auto; max-height:400px;">
         <table style="width:100%; border-collapse:collapse;">
-          <thead><tr><th style="padding:8px; text-align:left; border-bottom:1px solid var(--border); font-size:13px;">Project ID</th><th style="padding:8px; text-align:left; border-bottom:1px solid var(--border); font-size:13px;">Project Name</th></tr></thead>
+          <thead><tr><th style="padding:8px; text-align:left; border-bottom:1px solid var(--border); font-size:13px;">Project ID</th><th style="padding:8px; text-align:left; border-bottom:1px solid var(--border); font-size:13px;">Project Name</th><th style="padding:8px; text-align:center; border-bottom:1px solid var(--border); font-size:13px;">Delete</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
@@ -3430,6 +4020,25 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       // Proceed to role selection
       showWizardPage('roleSelectionPage');
     };
+
+    // Attach delete handlers to remove unwanted projects
+    container.querySelectorAll('.delete-project').forEach(btn => {
+      btn.onclick = () => {
+        const pid = btn.getAttribute('data-projid');
+        // Remove project from state.projects
+        state.projects = state.projects.filter(p => p.id !== pid);
+        // Remove related activities
+        state.activities = state.activities.filter(a => a.projectId !== pid);
+        // Remove related purchase orders
+        state.purchaseOrders = state.purchaseOrders.filter(po => po.project !== pid);
+        // Remove WBS mappings
+        Object.keys(wbsProjectMap).forEach(key => {
+          if (wbsProjectMap[key] === pid) delete wbsProjectMap[key];
+        });
+        // Re-render rename page to reflect deletion
+        wizardShowRename();
+      };
+    });
   }
   // =====================
   // INIT
@@ -3501,7 +4110,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     ,
     // Indicates whether the column auto-detection has already been run. This
     // prevents overwriting user mappings when re-rendering the configure view.
-    autoMapped: false
+    autoMapped: false,
+    // When true, existing projects, activities and purchase orders will be cleared
+    // before importing new data via the wizard. This can be toggled in the
+    // configure screen with the "Clear existing project data" checkbox.
+    clearExisting: false
    };
 
    function showWizardPage(id) {
@@ -3700,6 +4313,15 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
          renderProjectSelection();
          showWizardPage('projectSelectionPage');
        } else if (wizardState.task === 'variances') {
+         // For variance tasks, treat all projects as selected so the variance
+         // viewer shows aggregated results immediately. If projects exist,
+         // assign selectedProjects to all project IDs and set the default
+         // variance filter to aggregate ('__all__'). This ensures the
+         // variance page displays all projects without further selection.
+         if (state.projects && state.projects.length > 0) {
+           state.selectedProjects = state.projects.map(p => p.id);
+           state.varianceProject = '__all__';
+         }
          // Immediately exit the wizard and load the variance viewer
          exitWizard();
          navigate('variance');
