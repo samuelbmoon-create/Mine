@@ -5,25 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Project Controls - Debug</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Chart.js for rendering variance charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <!-- Inter font for modern UI -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
 :root {
-  --bg: #f8fafc;
+  /* Updated theme variables based on Enterprise Edition design */
+  --bg: #f5f5f7;
   --bg-card: #ffffff;
-  --bg-sidebar: #1e293b;
-  --text: #1e293b;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --border: #e2e8f0;
-  --primary: #f59e0b;
-  --primary-light: #fef3c7;
-  --success: #10b981;
-  --success-light: #d1fae5;
-  --danger: #ef4444;
-  --danger-light: #fee2e2;
-  --info: #3b82f6;
-  --info-light: #dbeafe;
-  --sidebar-width: 220px;
-  --header-height: 60px;
+  --bg-hover: #fafafa;
+  --text: #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary: #aeaeb2;
+  --border: rgba(0,0,0,0.06);
+  --border-strong: rgba(0,0,0,0.1);
+  --accent: #007aff;
+  --accent-light: rgba(0,122,255,0.1);
+  --green: #34c759;
+  --green-light: rgba(52,199,89,0.1);
+  --orange: #ff9500;
+  --orange-light: rgba(255,149,0,0.1);
+  --red: #ff3b30;
+  --red-light: rgba(255,59,48,0.1);
+  --purple: #af52de;
+  --purple-light: rgba(175,82,222,0.1);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.08);
+  --sidebar-width: 260px;
+  --header-height: 64px;
+  /* keep bg-sidebar for wizard step highlights */
+  --bg-sidebar: #1a1a2e;
 }
   /* Wizard pages */
   .wizard-page {
@@ -109,13 +123,18 @@
   .project-item input {
     margin-right: 8px;
   }
+
+  /* Generic color classes for variance values */
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
 .app { display: flex; min-height: 100vh; }
 
 .sidebar {
   width: var(--sidebar-width);
-  background: var(--bg-sidebar);
+  /* Gradient background inspired by Enterprise Edition */
+  background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
   color: white;
   position: fixed;
   top: 0; left: 0; bottom: 0;
@@ -139,16 +158,38 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 }
 .sidebar-logo-text { font-size: 15px; font-weight: 600; }
 .sidebar-nav { flex: 1; padding: 16px 12px; }
+
+  /* Nav grouping and labels */
+  .nav-group { margin-bottom: 24px; }
+  .nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0 12px 8px;
+  }
 .nav-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 16px; border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
   color: rgba(255,255,255,0.7);
-  font-size: 14px; cursor: pointer;
-  transition: all 0.2s;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
   margin-bottom: 4px;
 }
-.nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
-.nav-item.active { background: rgba(245,158,11,0.2); color: var(--primary); }
+.nav-item:hover {
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+.nav-item.active {
+  background: rgba(102,126,234,0.25);
+  color: white;
+}
 
 .main-wrapper {
   flex: 1;
@@ -950,23 +991,32 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         <div class="sidebar-logo-text">Project Controls</div>
       </div>
       <nav class="sidebar-nav">
-        <div class="nav-item active" data-page="dashboard">
-          <span>📈</span><span>Dashboard</span>
+        <div class="nav-group">
+          <div class="nav-label">Overview</div>
+          <div class="nav-item active" data-page="dashboard">
+            <span>📈</span><span>Dashboard</span>
+          </div>
+          <div class="nav-item" data-page="projects">
+            <span>📁</span><span>My Projects</span>
+          </div>
         </div>
-        <div class="nav-item" data-page="upload">
-          <span>📤</span><span>Upload Data</span>
-        </div>
-        <div class="nav-item" data-page="projects">
-          <span>📁</span><span>My Projects</span>
-        </div>
-        <div class="nav-item" data-page="gantt">
-          <span>📅</span><span>Gantt Editor</span>
-        </div>
-        <div class="nav-item" data-page="forecast">
-          <span>💰</span><span>Forecast Editor</span>
-        </div>
-        <div class="nav-item" data-page="export">
-          <span>📥</span><span>Export Changes</span>
+        <div class="nav-group">
+          <div class="nav-label">Tools</div>
+          <div class="nav-item" data-page="upload">
+            <span>📤</span><span>Import Data</span>
+          </div>
+          <div class="nav-item" data-page="gantt">
+            <span>📅</span><span>Schedule Editor</span>
+          </div>
+          <div class="nav-item" data-page="forecast">
+            <span>💰</span><span>Forecast Editor</span>
+          </div>
+          <div class="nav-item" data-page="variance">
+            <span>📊</span><span>Variance Viewer</span>
+          </div>
+          <div class="nav-item" data-page="export">
+            <span>📥</span><span>Export Changes</span>
+          </div>
         </div>
       </nav>
     </aside>
@@ -1235,6 +1285,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
               </div>
             </div>
           </div>
+
+          <!-- Forecast Chart -->
+          <!-- Display a stacked bar chart comparing actuals, forecasts and remaining budget for each PO -->
+          <div class="charts-grid" id="forecastChartContainer" style="margin-top:20px;">
+            <div class="chart-card">
+              <div class="chart-title">PO Spend Overview</div>
+              <div class="chart-container">
+                <canvas id="forecastChart"></canvas>
+              </div>
+            </div>
+          </div>
           <div class="forecast-months">
             <div class="forecast-month-header">
               <span class="month-label">PO Details</span>
@@ -1307,6 +1368,45 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
               <div class="modal-footer">
                 <button class="header-btn" id="cancelPOBtn">Cancel</button>
                 <button class="header-btn primary" id="savePOBtn">Add PO</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VARIANCE -->
+        <div class="page" id="variancePage">
+          <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+            <div>
+              <h1 class="page-title">Variance Viewer</h1>
+              <p class="page-subtitle">Analyze budget vs actuals across projects</p>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center;">
+              <select class="edit-input" id="varianceProjectSelect" style="min-width:200px;">
+                <option value="">All Projects</option>
+              </select>
+            </div>
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card">
+              <div class="chart-title">Budget vs Spent</div>
+              <div class="chart-container">
+                <canvas id="varianceChart"></canvas>
+              </div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Variance Details</div>
+              <div class="chart-container" style="overflow-x:auto;">
+                <table class="changes-table" style="min-width:100%;">
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>Budget</th>
+                      <th>Spent</th>
+                      <th>Variance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="varianceTableBody"></tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -1405,6 +1505,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     purchaseOrders: [],
     // Selected project for the forecast editor. When empty, no forecast table is shown.
     forecastProject: ''
+    ,
+    // Selected project for the variance viewer (empty means all projects)
+    varianceProject: ''
   };
 
   // Map WBS codes to project IDs. This improves dashboard and projects statistics by
@@ -1468,6 +1571,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       case 'projects': renderProjects(); break;
       case 'gantt': renderGantt(); break;
       case 'forecast': generateSamplePOs(); renderForecast(); break;
+      case 'variance': generateSamplePOs(); renderVariance(); break;
       case 'export': renderExport(); break;
     }
   }
@@ -2115,17 +2219,34 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     if (document.querySelector('#forecastEmpty')) {
       document.querySelector('#forecastEmpty').style.display = (!state.forecastProject || pos.length === 0) ? 'block' : 'none';
     }
-    // Build the PO rows
+    // Build the PO rows and update the forecast chart
     const container = document.querySelector('#forecastTable');
     if (!container) return;
+    // Hide chart container if no project or no POs
+    const chartWrap = document.getElementById('forecastChartContainer');
     if (!state.forecastProject || pos.length === 0) {
+      if (chartWrap) chartWrap.style.display = 'none';
       // Keep existing empty state
       return;
     }
+    // Show chart container (reset to default display so CSS grid applies)
+    if (chartWrap) chartWrap.style.display = '';
     let html = '';
+    // Prepare data for chart
+    const labels = [];
+    const actualData = [];
+    const forecastData = [];
+    const remainingData = [];
     pos.forEach((po, idx) => {
-      const totalSpent = po.actuals.reduce((sum,v)=>sum + (parseFloat(v) || 0), 0) + (parseFloat(po.forecast) || 0);
-      const variance = (parseFloat(po.budget) || 0) - totalSpent;
+      labels.push(po.number || `PO ${idx + 1}`);
+      const actualSum = po.actuals.reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+      const forecastVal = parseFloat(po.forecast) || 0;
+      const budgetVal = parseFloat(po.budget) || 0;
+      actualData.push(actualSum);
+      forecastData.push(forecastVal);
+      remainingData.push(Math.max(budgetVal - actualSum - forecastVal, 0));
+      const totalSpent = actualSum + forecastVal;
+      const variance = budgetVal - totalSpent;
       const varianceClass = variance >= 0 ? 'positive' : 'negative';
       html += `
         <div class="forecast-row" data-pos-index="${idx}">
@@ -2167,6 +2288,66 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         renderForecast();
       };
     });
+    // Draw or update the chart
+    const canvas = document.getElementById('forecastChart');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (forecastChart) {
+        forecastChart.data.labels = labels;
+        forecastChart.data.datasets[0].data = actualData;
+        forecastChart.data.datasets[1].data = forecastData;
+        forecastChart.data.datasets[2].data = remainingData;
+        forecastChart.update();
+      } else {
+        forecastChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: 'Actuals',
+                data: actualData,
+                backgroundColor: 'rgba(52,199,89,0.5)',
+                borderColor: 'rgba(52,199,89,1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Forecast',
+                data: forecastData,
+                backgroundColor: 'rgba(88,86,214,0.5)',
+                borderColor: 'rgba(88,86,214,1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Remaining',
+                data: remainingData,
+                backgroundColor: 'rgba(255,149,0,0.5)',
+                borderColor: 'rgba(255,149,0,1)',
+                borderWidth: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                stacked: true
+              },
+              y: {
+                stacked: true,
+                beginAtZero: true
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'top'
+              }
+            }
+          }
+        });
+      }
+    }
   }
 
   // Display the modal for adding a new purchase order
@@ -2212,6 +2393,224 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     closePOModal();
     renderForecast();
     toast('Purchase order added');
+  }
+
+  // =====================
+  // VARIANCE VIEWER
+  // =====================
+  // Chart instance for variance page
+  let varianceChart = null;
+  // Chart instance for the forecast editor page
+  let forecastChart = null;
+  // Chart instance for the wizard variance view
+  let wizardVarianceChart = null;
+
+  // Render the variance page. Populates the project filter, computes aggregate values,
+  // updates the details table and draws a bar chart comparing budget, spent and variance
+  function renderVariance() {
+    // Ensure sample POs exist for demo purposes
+    generateSamplePOs();
+
+    // Populate project dropdown
+    const select = document.querySelector('#varianceProjectSelect');
+    if (select) {
+      select.innerHTML = '<option value="">All Projects</option>' +
+        state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      // Preserve selected project filter
+      if (state.varianceProject) select.value = state.varianceProject;
+      select.onchange = () => {
+        state.varianceProject = select.value;
+        renderVarianceChart();
+      };
+    }
+    // Render chart and table
+    renderVarianceChart();
+  }
+
+  // Compute variance data and update the chart and table
+  function renderVarianceChart() {
+    const labels = [];
+    const budgets = [];
+    const spent = [];
+    const variances = [];
+    const tbody = document.querySelector('#varianceTableBody');
+    let tableHtml = '';
+    const selected = state.varianceProject;
+    state.projects.forEach(p => {
+      if (selected && selected !== p.id) return;
+      const pos = state.purchaseOrders.filter(po => po.project === p.id);
+      const totalBudget = pos.reduce((sum, po) => sum + (parseFloat(po.budget) || 0), 0);
+      let actualSpent = 0;
+      let forecast = 0;
+      pos.forEach(po => {
+        // actuals can be array or object; sum accordingly
+        if (Array.isArray(po.actuals)) {
+          actualSpent += po.actuals.reduce((s, v) => s + (parseFloat(v) || 0), 0);
+        } else if (po.actuals) {
+          for (const k in po.actuals) {
+            actualSpent += parseFloat(po.actuals[k]) || 0;
+          }
+        }
+        forecast += parseFloat(po.forecast) || 0;
+      });
+      const totalSpent = actualSpent + forecast;
+      const variance = totalBudget - totalSpent;
+      labels.push(p.name);
+      budgets.push(totalBudget);
+      spent.push(totalSpent);
+      variances.push(variance);
+      const varianceClass = variance >= 0 ? 'positive' : 'negative';
+      tableHtml += `<tr><td>${p.name}</td><td>${formatMoney(totalBudget)}</td><td>${formatMoney(totalSpent)}</td><td class="${varianceClass}">${variance >= 0 ? '+' : '-'}${formatMoney(Math.abs(variance))}</td></tr>`;
+    });
+    if (tbody) tbody.innerHTML = tableHtml;
+    const canvas = document.getElementById('varianceChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (varianceChart) {
+      varianceChart.data.labels = labels;
+      varianceChart.data.datasets[0].data = budgets;
+      varianceChart.data.datasets[1].data = spent;
+      varianceChart.data.datasets[2].data = variances;
+      varianceChart.update();
+    } else {
+      varianceChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Budget',
+              data: budgets,
+              backgroundColor: 'rgba(0,122,255,0.4)',
+              borderColor: 'rgba(0,122,255,1)',
+              borderWidth: 1
+            },
+            {
+              label: 'Spent',
+              data: spent,
+              backgroundColor: 'rgba(52,199,89,0.4)',
+              borderColor: 'rgba(52,199,89,1)',
+              borderWidth: 1
+            },
+            {
+              label: 'Variance',
+              data: variances,
+              backgroundColor: 'rgba(255,59,48,0.4)',
+              borderColor: 'rgba(255,59,48,1)',
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: false
+            },
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Render variance table for wizard variances page
+  function renderVariances() {
+    generateSamplePOs();
+    const container = document.getElementById('variancesContent');
+    if (!container) return;
+    // Prepare data for chart and table
+    const labels = [];
+    const budgets = [];
+    const spentArr = [];
+    const variancesArr = [];
+    let tableRows = '';
+    state.projects.forEach(p => {
+      const pos = state.purchaseOrders.filter(po => po.project === p.id);
+      const totalBudget = pos.reduce((sum, po) => sum + (parseFloat(po.budget) || 0), 0);
+      let actualSpent = 0;
+      let forecast = 0;
+      pos.forEach(po => {
+        // Sum actuals array or object
+        if (Array.isArray(po.actuals)) {
+          actualSpent += po.actuals.reduce((s, v) => s + (parseFloat(v) || 0), 0);
+        } else if (po.actuals) {
+          for (const k in po.actuals) {
+            actualSpent += parseFloat(po.actuals[k]) || 0;
+          }
+        }
+        forecast += parseFloat(po.forecast) || 0;
+      });
+      const totalSpent = actualSpent + forecast;
+      const variance = totalBudget - totalSpent;
+      labels.push(p.name);
+      budgets.push(totalBudget);
+      spentArr.push(totalSpent);
+      variancesArr.push(variance);
+      const varianceClass = variance >= 0 ? 'positive' : 'negative';
+      tableRows += `<tr><td>${p.name}</td><td>${formatMoney(totalBudget)}</td><td>${formatMoney(totalSpent)}</td><td class="${varianceClass}">${variance >= 0 ? '+' : '-'}${formatMoney(Math.abs(variance))}</td></tr>`;
+    });
+    // Build HTML: chart container and table
+    let html = '';
+    html += '<div style="margin-bottom:24px;"><canvas id="wizardVarianceChart" height="250"></canvas></div>';
+    html += '<table class="changes-table"><thead><tr><th>Project</th><th>Budget</th><th>Spent</th><th>Variance</th></tr></thead><tbody>' + tableRows + '</tbody></table>';
+    container.innerHTML = html;
+    // Draw or update the wizard variance chart
+    const canvas = document.getElementById('wizardVarianceChart');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (wizardVarianceChart) {
+        wizardVarianceChart.data.labels = labels;
+        wizardVarianceChart.data.datasets[0].data = budgets;
+        wizardVarianceChart.data.datasets[1].data = spentArr;
+        wizardVarianceChart.data.datasets[2].data = variancesArr;
+        wizardVarianceChart.update();
+      } else {
+        wizardVarianceChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: 'Budget',
+                data: budgets,
+                backgroundColor: 'rgba(0,122,255,0.4)',
+                borderColor: 'rgba(0,122,255,1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Spent',
+                data: spentArr,
+                backgroundColor: 'rgba(52,199,89,0.4)',
+                borderColor: 'rgba(52,199,89,1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Variance',
+                data: variancesArr,
+                backgroundColor: 'rgba(255,59,48,0.4)',
+                borderColor: 'rgba(255,59,48,1)',
+                borderWidth: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: false },
+              y: { beginAtZero: true }
+            },
+            plugins: {
+              legend: { position: 'top' }
+            }
+          }
+        });
+      }
+    }
   }
 
   // =====================
@@ -2352,22 +2751,70 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
        variances[projId].total += diff;
        variances[projId].count += 1;
      });
-     const table = document.createElement('table');
-     table.style.width = '100%';
-     table.style.borderCollapse = 'collapse';
-     const thead = document.createElement('thead');
-     thead.innerHTML = '<tr><th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">Project</th><th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">Avg Variance (days)</th></tr>';
-     const tbody = document.createElement('tbody');
-     state.projects.forEach(proj => {
-       const v = variances[proj.id];
-       const avg = v && v.count > 0 ? (v.total / v.count).toFixed(1) : '0';
-       const tr = document.createElement('tr');
-       tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid var(--border);">' + proj.id + ' — ' + proj.name + '</td><td style="padding:8px; border-bottom:1px solid var(--border);">' + avg + '</td>';
-       tbody.appendChild(tr);
-     });
-     table.appendChild(thead);
-     table.appendChild(tbody);
-     container.appendChild(table);
+    // Build arrays for chart (average variance days per project) and table rows
+    const labels = [];
+    const days = [];
+    const table = document.createElement('table');
+    table.style.width = '100%';
+    table.style.borderCollapse = 'collapse';
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr><th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">Project</th><th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">Avg Variance (days)</th></tr>';
+    const tbody = document.createElement('tbody');
+    state.projects.forEach(proj => {
+      const v = variances[proj.id];
+      const avgVal = v && v.count > 0 ? v.total / v.count : 0;
+      const avg = avgVal.toFixed(1);
+      labels.push(proj.id);
+      days.push(parseFloat(avg));
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid var(--border);">' + proj.id + ' — ' + proj.name + '</td><td style="padding:8px; border-bottom:1px solid var(--border);">' + avg + '</td>';
+      tbody.appendChild(tr);
+    });
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    // Insert chart container before the table
+    const chartDiv = document.createElement('div');
+    chartDiv.style.marginBottom = '24px';
+    chartDiv.innerHTML = '<canvas id="scheduleVarianceChart" height="250"></canvas>';
+    container.appendChild(chartDiv);
+    container.appendChild(table);
+    // Draw or update the schedule variance chart
+    const canvas = document.getElementById('scheduleVarianceChart');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (window.scheduleVarianceChart) {
+        window.scheduleVarianceChart.data.labels = labels;
+        window.scheduleVarianceChart.data.datasets[0].data = days;
+        window.scheduleVarianceChart.update();
+      } else {
+        window.scheduleVarianceChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: 'Avg Variance (days)',
+                data: days,
+                backgroundColor: 'rgba(255,159,10,0.4)',
+                borderColor: 'rgba(255,159,10,1)',
+                borderWidth: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true },
+              y: { beginAtZero: true }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+    }
    }
 
    function exitWizard() {
