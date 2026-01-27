@@ -26,6 +26,9 @@
   --text-tertiary: #aeaeb2;
   --border: rgba(0,0,0,0.06);
   --border-strong: rgba(0,0,0,0.1);
+  --primary: #007aff;
+  --primary-light: rgba(0,122,255,0.15);
+  --primary-dark: #0051a8;
   --accent: #007aff;
   --accent-light: rgba(0,122,255,0.1);
   --green: #34c759;
@@ -100,11 +103,20 @@
     border-radius: 8px;
     font-size: 14px;
     cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
   }
   .wizard-buttons button.primary {
     background: var(--bg-sidebar);
     color: #fff;
     border-color: var(--bg-sidebar);
+  }
+  .wizard-buttons button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+  .wizard-buttons button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
   .wizard-buttons button:disabled {
     opacity: 0.5;
@@ -410,7 +422,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   transition: all 0.2s;
   background: var(--bg-card);
 }
-.upload-zone:hover, .upload-zone.drag-over { border-color: var(--primary); background: var(--primary-light); }
+  .upload-zone:hover,
+  .upload-zone.drag-over,
+  .upload-zone:focus-within {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
 .upload-zone-icon { font-size: 48px; margin-bottom: 16px; }
 .upload-zone h3 { font-size: 16px; margin-bottom: 8px; }
 .upload-zone p { font-size: 13px; color: var(--text-secondary); }
@@ -1011,7 +1028,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   <div id="uploadStartPage" class="wizard-page">
     <div class="wizard-header">
       <h1>Upload Your Data</h1>
-      <p style="margin-top:8px; color:var(--text-secondary);">Import your schedule data or use our sample dataset to get started</p>
+      <p style="margin-top:8px; color:var(--text-secondary);">Import schedule data or use the sample dataset.</p>
     </div>
     <!-- Dynamic container for upload options, file picker, preview, and rename steps -->
     <div id="uploadContent" style="max-width:700px; margin:0 auto;"></div>
@@ -1019,16 +1036,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   <div id="roleSelectionPage" class="wizard-page">
     <div class="wizard-header">
       <h1>Welcome! What's your role?</h1>
-      <p style="margin-top:8px; color:var(--text-secondary);">Select your role to get started with the right experience</p>
+      <p style="margin-top:8px; color:var(--text-secondary);">Select your role to continue.</p>
     </div>
     <div class="wizard-options">
       <div class="wizard-option" data-role="unit">
         <h3>Unit Manager</h3>
-        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">View all projects at once with a comprehensive dashboard overview</p>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">See all projects in one dashboard.</p>
       </div>
       <div class="wizard-option" data-role="project">
         <h3>Project Manager</h3>
-        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Focus on specific tasks like forecasting or variance analysis</p>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Focus on forecasting or variance analysis.</p>
       </div>
     </div>
     <div class="wizard-buttons">
@@ -1039,16 +1056,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   <div id="taskSelectionPage" class="wizard-page">
     <div class="wizard-header">
       <h1 id="taskSelectionTitle">Project Manager Mode</h1>
-      <p style="margin-top:8px; color:var(--text-secondary);">What would you like to do?</p>
+      <p style="margin-top:8px; color:var(--text-secondary);">Choose a task.</p>
     </div>
     <div class="wizard-options">
       <div class="wizard-option" data-task="forecast">
         <h3>Forecast This Month</h3>
-        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Enter next month's forecast for each project's POs and actuals</p>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Enter next month's forecast.</p>
       </div>
       <div class="wizard-option" data-task="variances">
         <h3>View Variances</h3>
-        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Review budget vs actual variances and schedule delays</p>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px;">Review budget and schedule variances.</p>
       </div>
     </div>
     <div class="wizard-buttons">
@@ -1060,7 +1077,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   <div id="projectSelectionPage" class="wizard-page">
     <div class="wizard-header">
       <h1>Select Projects</h1>
-      <p style="margin-top:8px; color:var(--text-secondary);">Choose which projects you want to work on</p>
+      <p style="margin-top:8px; color:var(--text-secondary);">Choose projects to work on.</p>
     </div>
     <div style="max-width:600px; margin:0 auto; margin-bottom:16px;">
       <label style="display:flex; align-items:center; gap:8px;">
